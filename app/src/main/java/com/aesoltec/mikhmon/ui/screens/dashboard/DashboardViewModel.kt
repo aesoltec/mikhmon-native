@@ -94,7 +94,9 @@ class DashboardViewModel(private val session: RouterSessionManager) : ViewModel(
             val liveReport = runCatching {
                 val monthKey = SimpleDateFormat("MMyyyy", Locale.US).format(Date())
                 val records = session.command("/system/script/print", "?owner=$monthKey").mapNotNull { SaleRecord.fromRow(it) }
-                val todayKey = clock["date"].orEmpty()
+                // Mikhmon compare le champ date du nom de script à Y-m-d calculé
+                // dans le fuseau configuré du profil, pas au format brut RouterOS.
+                val todayKey = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
                 val todayRecords = if (todayKey.isBlank()) emptyList() else records.filter { it.date == todayKey }
                 LiveReport(
                     todayCount = todayRecords.size,
