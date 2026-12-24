@@ -3,6 +3,7 @@ package com.aesoltec.mikhmon.ui.navigation
 object Routes {
     const val DASHBOARD = "dashboard"
     const val USERS = "users"
+    const val USERS_ADD = "users_add"
     const val PROFILES = "profiles"
     const val ACTIVE = "active"
     const val HOSTS = "hosts"

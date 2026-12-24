@@ -42,7 +42,7 @@ import com.aesoltec.mikhmon.ui.i18n.t
 import kotlinx.coroutines.launch
 
 @Composable
-fun DashboardScreen(vm: AppViewModel, onOpenDrawer: () -> Unit) {
+fun DashboardScreen(vm: AppViewModel, onOpenDrawer: () -> Unit, onNavigate: (String) -> Unit) {
     val dash: DashboardViewModel = viewModel(factory = DashboardViewModel.factory(vm.session))
     val state by dash.state.collectAsStateWithLifecycle()
     DisposableEffect(Unit) {
@@ -66,56 +66,8 @@ fun DashboardScreen(vm: AppViewModel, onOpenDrawer: () -> Unit) {
         ) {
             state.error?.let { ErrorBox(it) { dash.refresh() } }
             if (state.loading && state.resource.isEmpty()) LoadingBox()
-            Card(
-                Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-            ) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(state.identity.ifBlank { "MikroTik" }, style = MaterialTheme.typography.headlineSmall)
-                    Text(
-                        state.routerboard["model"].orEmpty().ifBlank { state.resource["board-name"].orEmpty() },
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    Text("RouterOS ${state.resource["version"].orEmpty()}", style = MaterialTheme.typography.bodySmall)
-                }
-            }
-            if (state.resource.isNotEmpty()) {
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(t("_resource", "Ressources"), style = MaterialTheme.typography.titleMedium)
-                        KeyValueRow(t("_uptime", "Uptime"), RouterOsFormat.humanDuration(state.resource["uptime"]))
-                        KeyValueRow(t("_cpu_load", "Charge CPU"), "${state.resource["cpu-load"].orEmpty()} %")
-                        KeyValueRow(t("_free_memory", "Mémoire libre"), RouterOsFormat.formatBytes(state.resource["free-memory"]))
-                        KeyValueRow(t("_free_hdd", "Disque libre"), RouterOsFormat.formatBytes(state.resource["free-hdd-space"]))
-                        KeyValueRow(t("_architecture", "Architecture"), state.resource["architecture-name"].orEmpty())
-                        KeyValueRow(t("_board_name", "Nom de la carte"), state.resource["board-name"].orEmpty())
-                    }
-                }
-            }
-            if (state.clock.isNotEmpty()) {
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(t("_system_time", "Heure du routeur"), style = MaterialTheme.typography.titleMedium)
-                        KeyValueRow(t("_date", "Date"), state.clock["date"].orEmpty())
-                        KeyValueRow(t("_time", "Heure"), state.clock["time"].orEmpty())
-                        KeyValueRow(t("_timezone", "Fuseau"), state.clock["time-zone-name"].orEmpty())
-                    }
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Card(Modifier.weight(1f)) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text("${state.hotspotUserCount}", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
-                        Text(t("_users", "Utilisateurs"), style = MaterialTheme.typography.bodySmall)
-                    }
-                }
-                Card(Modifier.weight(1f)) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text("${state.activeCount}", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
-                        Text(t("_hotspot_active", "Actifs"), style = MaterialTheme.typography.bodySmall)
-                    }
-                }
-            }
+            SystemTiles(state)
+            HotspotTiles(state.activeCount, state.hotspotUserCount, onNavigate)
             val live = state.liveReport
             if (live != null && vm.activeProfile?.liveReportEnabled == true) {
                 val currency = vm.activeProfile?.currency.orEmpty()

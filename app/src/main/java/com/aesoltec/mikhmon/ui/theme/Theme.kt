@@ -21,6 +21,14 @@ enum class MikhmonTheme(val key: String, val primary: Color, val isDark: Boolean
     LIGHT("light", Color(0xFF008BC9), false),
     PINK("pink", Color(0xFFE83E8C), false);
 
+    val panelHeader: Color get() = when (this) {
+        BLUE -> Color(0xFF008BC9)
+        DARK -> Color(0xFF343B41)
+        GREEN -> Color(0xFF57CC80)
+        LIGHT -> Color(0xFFF5F6F7)
+        PINK -> Color(0xFFFAB3D3)
+    }
+
     companion object {
         fun fromKey(key: String?): MikhmonTheme = entries.firstOrNull { it.key == key } ?: BLUE
     }
@@ -64,7 +72,7 @@ private fun latoTypography(): Typography {
 @Composable
 fun MikhmonTheme(themeKey: String, darkSystem: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     val theme = MikhmonTheme.fromKey(themeKey)
-    val dark = theme.isDark || (theme == MikhmonTheme.LIGHT && darkSystem)
+    val dark = theme.isDark
     val scheme = if (dark) {
         darkColorScheme(
             primary = theme.primary,
@@ -77,8 +85,8 @@ fun MikhmonTheme(themeKey: String, darkSystem: Boolean = isSystemInDarkTheme(), 
         lightColorScheme(
             primary = theme.primary,
             secondary = theme.primary,
-            background = Color(0xFFF4F6F9),
-            surface = Color.White,
+            background = if (theme == MikhmonTheme.PINK) Color(0xFFFFF0F6) else Color(0xFFF4F6F9),
+            surface = if (theme == MikhmonTheme.PINK) Color(0xFFFFE6F1) else Color.White,
             surfaceVariant = Color(0xFFE9EDF2),
         )
     }

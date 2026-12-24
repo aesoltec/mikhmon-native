@@ -49,6 +49,10 @@ Référence : `Mikhmon v7135` (Mikhmon 3.20). Statuts : **Porté** (fonction pr�
 | Upload de logo | `settings/uplogo.php` | `SettingsScreen` (sélecteur d'image + stockage privé) | Porté |
 | Pages PPP | dossier `ppp/` | — | N/A (absent de v7135) |
 
+## Parité visuelle
+
+Dashboard : panneaux système et tuiles Hotspot repris de `dashboard/home.php`, avec disposition adaptée au téléphone. Les sections communes utilisent les couleurs d'en-tête des cinq thèmes CSS. Navigation et autres écrans : comparaison visuelle détaillée et validation sur appareil encore nécessaires.
+
 ## Écart de sécurité assumé
 
 Le PHP stocke les mots de passe de façon réversible et expose des actions destructrices en GET sans jeton. Le portage utilise : secrets chiffrés par le Keystore, mot de passe admin hashé salé, confirmations explicites pour les actions destructrices, et validation/échappement des valeurs envoyées à l'API.

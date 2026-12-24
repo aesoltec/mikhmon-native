@@ -1,6 +1,6 @@
 # MISSION — Cahier des charges Mikhmon Native
 
-Dernière mise à jour : 2026-12-23 — revue parité OpenCode/SubQ
+Dernière mise à jour : 2026-12-24 — reprise visuelle du dashboard
 
 ## 1. Mission
 
@@ -108,6 +108,8 @@ La référence de parité principale est `../Mikhmon v7135`. Les dossiers `../Mi
 - Revue du 2026-12-23 : retrait de l'affichage du mot de passe admin par défaut sur l'écran de connexion ; désactivation de la sauvegarde Android (`allowBackup=false`, `fullBackupContent=false` et règles d'extraction excluant cloud backup et transfert d'appareil) pour ne pas exporter les profils chiffrés sans la clé Keystore.
 
 ### En cours / limites connues
+
+- Revue visuelle du 2026-12-24 : première reprise du dashboard d'après `dashboard/home.php` (panneaux système, tuiles Hotspot colorées et raccourcis), en-têtes des sections communes selon les cinq CSS Mikhmon. La parité visuelle des autres écrans et la comparaison sur téléphone restent à vérifier.
 
 - Aucune validation sur un vrai routeur MikroTik ni sur un appareil Android ; seul le build est vérifié. `adb devices` ne détecte aucun appareil.
 - L'impression des vouchers utilise un rendu PDF natif proche des templates PHP ; les dimensions exactes des gabarits restent à affiner, et l'éditeur adapte le template en options contrôlées plutôt qu'en PHP libre.

@@ -87,8 +87,9 @@ fun MainShell(
         },
     ) {
         NavHost(navController = navController, startDestination = Routes.DASHBOARD) {
-            composable(Routes.DASHBOARD) { DashboardScreen(vm, openDrawer) }
+            composable(Routes.DASHBOARD) { DashboardScreen(vm, openDrawer, ::navigate) }
             composable(Routes.USERS) { HotspotUsersScreen(vm, openDrawer) }
+            composable(Routes.USERS_ADD) { HotspotUsersScreen(vm, openDrawer, startAdd = true) }
             composable(Routes.PROFILES) { ProfilesScreen(vm, openDrawer) }
             composable(Routes.ACTIVE) { ActiveScreen(vm, openDrawer) }
             composable(Routes.HOSTS) { HostsScreen(vm, openDrawer) }

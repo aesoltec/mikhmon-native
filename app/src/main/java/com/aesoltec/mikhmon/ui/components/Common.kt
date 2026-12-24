@@ -1,6 +1,8 @@
 package com.aesoltec.mikhmon.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -36,6 +38,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.aesoltec.mikhmon.ui.theme.LocalMikhmonColors
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -87,9 +93,16 @@ fun SearchField(value: String, onValueChange: (String) -> Unit, placeholder: Str
 
 @Composable
 fun SectionCard(title: String? = null, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Card(modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (title != null) Text(title, style = MaterialTheme.typography.titleMedium)
+    val header = LocalMikhmonColors.current.theme.panelHeader
+    val shape = RoundedCornerShape(2.dp)
+    Column(modifier.fillMaxWidth().border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+        .background(MaterialTheme.colorScheme.surface, shape)) {
+        if (title != null) {
+            Text(title, Modifier.fillMaxWidth().background(header).padding(horizontal = 10.dp, vertical = 7.dp),
+                color = if (header.luminance() > 0.5f) Color(0xFF263238) else Color.White,
+                style = MaterialTheme.typography.titleMedium)
+        }
+        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             content()
         }
     }
