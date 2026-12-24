@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.aesoltec.mikhmon.core.scripts.MikhmonScripts
 import com.aesoltec.mikhmon.domain.RouterSessionManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -89,7 +90,7 @@ class HotspotProfilesViewModel(private val session: RouterSessionManager) : View
             validity = parts.getOrNull(3).orEmpty(),
             price = parts.getOrNull(2).orEmpty(),
             sellingPrice = parts.getOrNull(4).orEmpty(),
-            lockUser = onLogin.contains("mac-address"),
+            lockUser = parts.getOrNull(6) == "Enable" || onLogin.contains("mac-address"),
             parentQueue = row["parent-queue"]?.takeIf { it.isNotBlank() } ?: "none",
             onLogin = onLogin,
         )
@@ -107,6 +108,12 @@ class HotspotProfilesViewModel(private val session: RouterSessionManager) : View
                 val name = draft.name.trim().replace(Regex("\\s+"), "-")
                 require(name.isNotBlank()) { "Le nom du profil est requis" }
                 val onLogin = buildOnLogin(draft.copy(name = name))
+                // Check scheduler ownership before changing the profile.
+                val targetScheduler = session.command("/system/scheduler/print", "?name=$name").firstOrNull()
+                if (draft.expMode != "0" && targetScheduler != null &&
+                    targetScheduler["comment"] != "Monitor Profile $name") {
+                    error("Un scheduler non géré porte déjà ce nom. Renommez-le avant de continuer.")
+                }
                 val words = mutableListOf(
                     "=name=$name",
                     "=address-pool=${draft.addressPool}",
@@ -121,7 +128,16 @@ class HotspotProfilesViewModel(private val session: RouterSessionManager) : View
                 } else {
                     session.command(listOf("/ip/hotspot/user/profile/set", "=.id=${draft.id}") + words)
                 }
-                updateMonitorScheduler(name, draft)
+                try {
+                    updateMonitorScheduler(name, draft)
+                    if (draft.id != null) {
+                        val oldName = _state.value.profiles.firstOrNull { it[".id"] == draft.id }?.get("name")
+                        if (oldName != null && oldName != name) removeOwnedMonitor(oldName)
+                    }
+                } catch (e: Exception) {
+                    load()
+                    throw IllegalStateException("Profil enregistré, mais le scheduler doit être vérifié : ${e.message}", e)
+                }
                 _state.value = _state.value.copy(saving = false, draft = null, message = "Profil enregistré")
                 load()
             } catch (e: Exception) {
@@ -131,7 +147,8 @@ class HotspotProfilesViewModel(private val session: RouterSessionManager) : View
     }
 
     private suspend fun updateMonitorScheduler(name: String, draft: ProfileDraft) {
-        val existing = session.command("/system/scheduler/print", "?name=$name").firstOrNull()?.get(".id")
+        val existing = session.command("/system/scheduler/print", "?name=$name")
+            .firstOrNull { it["comment"] == "Monitor Profile $name" }?.get(".id")
         if (draft.expMode == "0") {
             existing?.let { session.command("/system/scheduler/remove", "=.id=$it") }
             return
@@ -151,13 +168,19 @@ class HotspotProfilesViewModel(private val session: RouterSessionManager) : View
         }
     }
 
+    private suspend fun removeOwnedMonitor(name: String) {
+        session.command("/system/scheduler/print", "?name=$name")
+            .filter { it["comment"] == "Monitor Profile $name" }
+            .mapNotNull { it[".id"] }
+            .forEach { session.command("/system/scheduler/remove", "=.id=$it") }
+    }
+
     fun remove(row: Map<String, String>) {
         viewModelScope.launch {
             try {
                 val name = row["name"].orEmpty()
                 if (name.isNotBlank()) {
-                    session.command("/system/scheduler/print", "?name=$name").mapNotNull { it[".id"] }
-                        .forEach { session.command("/system/scheduler/remove", "=.id=$it") }
+                    removeOwnedMonitor(name)
                 }
                 row[".id"]?.let { session.command("/ip/hotspot/user/profile/remove", "=.id=$it") }
                 _state.value = _state.value.copy(message = "Profil supprimé")
@@ -170,33 +193,12 @@ class HotspotProfilesViewModel(private val session: RouterSessionManager) : View
 
     companion object {
 
-        /** Remplace le marqueur « par le signe dollar RouterOS dans les scripts bruts. */
-        private fun String.ros() = replace('«', '$')
+        fun buildOnLogin(draft: ProfileDraft): String = MikhmonScripts.onLogin(
+            draft.name, draft.expMode, draft.price, draft.validity, draft.sellingPrice, draft.lockUser,
+        )
 
-        fun buildOnLogin(draft: ProfileDraft): String {
-            val price = draft.price.ifBlank { "0" }
-            val selling = draft.sellingPrice.ifBlank { "0" }
-            val validity = draft.validity.trim()
-            val lock = if (draft.lockUser) {
-                """; [:local mac «"mac-address"; /ip hotspot user set mac-address=«mac [find where name=«user]]""".ros()
-            } else ""
-            val record = """; :local mac «"mac-address"; :local time [/system clock get time ]; /system script add name="«date-|-«time-|-«user-|-$price-|-«address-|-«mac-|-$validity-|-${draft.name}-|-«comment" owner="«month«year" source="«date" comment="mikhmon"""".ros()
-
-            val base = """:put (",${draft.expMode},$price,$validity,$selling,,$lock,"); {:local comment [ /ip hotspot user get [/ip hotspot user find where name="«user"] comment]; :local ucode [:pic «comment 0 2]; :if («ucode = "vc" or «ucode = "up" or «comment = "") do={ :local date [ /system clock get date ];:local year [ :pick «date 0 4 ];:local month [ :pick «date 5 7 ]; /sys sch add name="«user" disable=no start-date=«date interval="$validity"; :delay 5s; :local exp [ /sys sch get [ /sys sch find where name="«user" ] next-run]; :local getxp [len «exp]; :if («getxp = 15) do={:local d [:pic «exp 0 6];:local t [:pic «exp 7 16];:local s ("/");:local exp ("«d«s«year «t"); /ip hotspot user set comment="«exp" [find where name="«user"];}; :if («getxp = 8) do={ /ip hotspot user set comment="«date «exp" [find where name="«user"];}; :if («getxp > 15) do={ /ip hotspot user set comment="«exp" [find where name="«user"];};:delay 5s; /sys sch remove [find where name="«user"]"""
-
-            return when (draft.expMode) {
-                "rem" -> (base + lock + "}}").ros()
-                "ntf" -> (base + lock + "}}").ros()
-                "remc" -> (base + record + lock + "}}").ros()
-                "ntfc" -> (base + record + lock + "}}").ros()
-                "0" -> if (price.isNotBlank()) """:put (",,$price,,,noexp,$lock,")$lock""".ros() else ""
-                else -> ""
-            }
-        }
-
-        /** Script du scheduler de surveillance d'expiration (process côté routeur). */
         fun buildMonitorScript(profileName: String, mode: String): String =
-            """:local dateint do={:local montharray ( "01","02","03","04","05","06","07","08","09","10","11","12" );:local days [ :pick «d 8 10 ];:local month [ :pick «d 5 7 ];:local year [ :pick «d 0 4 ];:local monthint ([ :find «montharray «month]);:local month («monthint + 1);:if ( [len «month] = 1) do={:local zero ("0");:return [:tonum ("«year«zero«month«days")];} else={:return [:tonum ("«year«month«days")];}}; :local timeint do={ :local hours [ :pick «t 0 2 ]; :local minutes [ :pick «t 3 5 ]; :return («hours * 60 + «minutes) ; }; :local date [ /system clock get date ]; :local time [ /system clock get time ]; :local today [«dateint d=«date] ; :local curtime [«timeint t=«time] ; :foreach i in [ /ip hotspot user find where profile="$profileName" ] do={ :local comment [ /ip hotspot user get «i comment]; :local name [ /ip hotspot user get «i name]; :local gettime [:pic «comment 11 19]; :if ([:pic «comment 4] = "-" and [:pic «comment 7] = "-") do={:local expd [«dateint d=«comment] ; :local expt [«timeint t=«gettime] ; :if ((«expd < «today and «expt < «curtime) or («expd < «today and «expt > «curtime) or («expd = «today and «expt < «curtime)) do={ [ /ip hotspot user $mode «i ]; [ /ip hotspot active remove [find where user=«name] ];}}}""".ros()
+            MikhmonScripts.monitor(profileName, mode)
 
         fun factory(session: RouterSessionManager) = viewModelFactory {
             initializer { HotspotProfilesViewModel(session) }

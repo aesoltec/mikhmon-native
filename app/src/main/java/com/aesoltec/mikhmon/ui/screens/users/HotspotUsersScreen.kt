@@ -477,6 +477,8 @@ private fun UserForm(
     var name by remember(draft) { mutableStateOf(draft.name) }
     var password by remember(draft) { mutableStateOf(draft.password) }
     var showPassword by remember { mutableStateOf(false) }
+    var passwordChanged by remember(draft) { mutableStateOf(false) }
+    var confirmReset by remember { mutableStateOf(false) }
     var profile by remember(draft) { mutableStateOf(draft.profile) }
     var server by remember(draft) { mutableStateOf(draft.server) }
     var timeLimit by remember(draft) { mutableStateOf(draft.timeLimit) }
@@ -508,7 +510,7 @@ private fun UserForm(
         ) {
             OutlinedTextField(name, { name = it }, label = { Text(t("_name", "Nom")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(
-                password, { password = it },
+                password, { password = it; passwordChanged = true },
                 label = { Text(t("_password", "Mot de passe")) }, singleLine = true,
                 visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
                 trailingIcon = {
@@ -541,9 +543,9 @@ private fun UserForm(
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
-                    dataLimit, { dataLimit = it.filter(Char::isDigit) },
+                    dataLimit, { if (it.matches(Regex("[0-9]*\\.?[0-9]*"))) dataLimit = it },
                     label = { Text(t("_data_limit", "Limite de données")) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true, modifier = Modifier.weight(1f),
                 )
                 SimpleDropdown(
@@ -569,7 +571,7 @@ private fun UserForm(
                             draft.copy(
                                 name = name, password = password, profile = profile, server = server,
                                 timeLimit = timeLimit, dataLimit = dataLimit, dataUnit = dataUnit,
-                                comment = comment, disabled = disabled,
+                                comment = comment, disabled = disabled, passwordChanged = passwordChanged,
                             )
                         )
                     },
@@ -583,7 +585,7 @@ private fun UserForm(
                         Text(" ${t("_remove", "Supprimer")}")
                     }
                     if (draft.timeLimit.isBlank() && draft.rawComment.isNotBlank()) {
-                        OutlinedButton(onClick = { usersVm.reset(draftToRow(draft)) }) {
+                        OutlinedButton(onClick = { confirmReset = true }) {
                             Icon(Icons.Outlined.RestartAlt, null, Modifier.size(18.dp))
                             Text(" Reset")
                         }
@@ -591,6 +593,16 @@ private fun UserForm(
                 }
             }
         }
+    }
+    if (confirmReset) {
+        ConfirmDialog(
+            title = "Réinitialiser cet utilisateur ?",
+            message = "Les compteurs, le commentaire et le scheduler associé seront réinitialisés.",
+            confirmLabel = "Réinitialiser",
+            destructive = true,
+            onConfirm = { confirmReset = false; usersVm.reset(draftToRow(draft)) },
+            onDismiss = { confirmReset = false },
+        )
     }
     if (confirmRemove) {
         ConfirmDialog(

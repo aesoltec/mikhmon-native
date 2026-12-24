@@ -28,6 +28,11 @@ data class UserDraft(
     val bytesOut: String = "",
     val mac: String = "",
     val rawComment: String = "",
+    val rawDataBytes: Long? = null,
+    val originalDataLimit: String = "",
+    val originalDataUnit: Long = 1_048_576L,
+    val passwordKnown: Boolean = true,
+    val passwordChanged: Boolean = false,
 ) {
     companion object {
         const val MB = 1_048_576L
@@ -36,12 +41,14 @@ data class UserDraft(
         fun fromRow(row: Map<String, String>): UserDraft {
             val bytes = row["limit-bytes-total"]?.toLongOrNull() ?: 0L
             val unit = if (bytes >= GB) GB else MB
-            val value = if (bytes > 0) bytes / unit else 0
+            val value = if (bytes > 0) java.math.BigDecimal.valueOf(bytes)
+                .divide(java.math.BigDecimal.valueOf(unit)).stripTrailingZeros().toPlainString() else ""
             return UserDraft(
                 id = row[".id"], name = row["name"].orEmpty(), password = row["password"].orEmpty(),
                 profile = row["profile"].orEmpty(), server = row["server"].orEmpty().ifBlank { "all" },
-                timeLimit = row["limit-uptime"]?.takeUnless { it == "1s" }.orEmpty(),
-                dataLimit = value.takeIf { it > 0 }?.toString().orEmpty(),
+                timeLimit = row["limit-uptime"].orEmpty(),
+                dataLimit = value, rawDataBytes = bytes, originalDataLimit = value, originalDataUnit = unit,
+                passwordKnown = row.containsKey("password"),
                 dataUnit = unit, comment = row["comment"].orEmpty(), rawComment = row["comment"].orEmpty(),
                 disabled = row["disabled"] == "true", uptime = row["uptime"].orEmpty(),
                 bytesIn = row["bytes-in"].orEmpty(), bytesOut = row["bytes-out"].orEmpty(),
@@ -132,12 +139,20 @@ class HotspotUsersViewModel(private val session: RouterSessionManager) : ViewMod
         viewModelScope.launch {
             _state.value = _state.value.copy(saving = true, error = null)
             try {
-                val dataBytes = (draft.dataLimit.toLongOrNull() ?: 0L) * draft.dataUnit
+                val dataBytes = if (draft.id != null && draft.rawDataBytes != null &&
+                    draft.dataLimit == draft.originalDataLimit && draft.dataUnit == draft.originalDataUnit) {
+                    draft.rawDataBytes
+                } else {
+                    val amount = draft.dataLimit.ifBlank { "0" }.toBigDecimalOrNull()
+                        ?: error("Limite de données invalide")
+                    require(amount.signum() >= 0) { "Limite de données invalide" }
+                    amount.multiply(java.math.BigDecimal.valueOf(draft.dataUnit)).longValueExact()
+                }
                 val timeLimit = draft.timeLimit.trim().ifBlank { "0" }
                 val comment = buildComment(draft)
                 val words = mutableListOf(
                     "=server=${draft.server}", "=name=${RouterOsFormat.sanitizeApiValue(draft.name)}",
-                    "=password=${RouterOsFormat.sanitizeApiValue(draft.password)}", "=profile=${draft.profile}",
+                    "=profile=${draft.profile}",
                     "=limit-uptime=$timeLimit", "=limit-bytes-total=$dataBytes", "=comment=${RouterOsFormat.sanitizeApiValue(comment)}",
                 )
                 if (draft.id == null) {
@@ -158,6 +173,8 @@ class HotspotUsersViewModel(private val session: RouterSessionManager) : ViewMod
     private fun buildComment(draft: UserDraft): String {
         val raw = draft.comment.trim()
         if (draft.id != null) {
+            if (raw == draft.rawComment) return raw
+            if (Regex("^\\d{4}-\\d{2}-\\d{2}(?:[ T]|$)").containsMatchIn(raw)) return raw
             if (raw.startsWith("vc-") || raw.startsWith("up-") || Regex("^[a-z]{3}/\\d{2}/\\d{4}").containsMatchIn(raw)) return raw
         }
         val prefix = if (draft.name == draft.password) "vc-" else "up-"

@@ -22,9 +22,9 @@ class DashboardViewModel(private val session: RouterSessionManager) : ViewModel(
 
     data class LiveReport(
         val todayCount: Int = 0,
-        val todayIncome: Long = 0,
+        val todayIncome: java.math.BigDecimal = java.math.BigDecimal.ZERO,
         val monthCount: Int = 0,
-        val monthIncome: Long = 0,
+        val monthIncome: java.math.BigDecimal = java.math.BigDecimal.ZERO,
     )
 
     data class UiState(

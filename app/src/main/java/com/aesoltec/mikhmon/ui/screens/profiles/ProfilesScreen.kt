@@ -175,6 +175,26 @@ private fun ProfileForm(
     var sellingPrice by remember(draft) { mutableStateOf(draft.sellingPrice) }
     var lockUser by remember(draft) { mutableStateOf(draft.lockUser) }
     var parentQueue by remember(draft) { mutableStateOf(draft.parentQueue) }
+    var confirmScript by remember(draft) { mutableStateOf(false) }
+
+    fun saveProfile() {
+        profilesVm.save(draft.copy(
+            name = name, addressPool = addressPool, sharedUsers = sharedUsers,
+            rateLimit = rateLimit, expMode = expMode, validity = validity,
+            price = price, sellingPrice = sellingPrice, lockUser = lockUser,
+            parentQueue = parentQueue,
+        ))
+    }
+
+    if (confirmScript) {
+        ConfirmDialog(
+            title = "Remplacer le script de connexion ?",
+            message = "L'enregistrement régénère on-login et le scheduler du profil selon Mikhmon v7135. Un script personnalisé sera remplacé.",
+            confirmLabel = t("_save", "Enregistrer"),
+            onConfirm = { confirmScript = false; saveProfile() },
+            onDismiss = { confirmScript = false },
+        )
+    }
 
     MikhmonScreen(title = if (draft.isEdit) t("_edit", "Modifier") + " ${draft.name}" else t("_add_user_profile", "Ajouter un profil"), onOpenDrawer = { profilesVm.closeDraft() }) { padding ->
         Column(
@@ -219,16 +239,7 @@ private fun ProfileForm(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     enabled = !state.saving && name.isNotBlank() && (expMode == "0" || validity.isNotBlank()),
-                    onClick = {
-                        profilesVm.save(
-                            draft.copy(
-                                name = name, addressPool = addressPool, sharedUsers = sharedUsers,
-                                rateLimit = rateLimit, expMode = expMode, validity = validity,
-                                price = price, sellingPrice = sellingPrice, lockUser = lockUser,
-                                parentQueue = parentQueue,
-                            )
-                        )
-                    },
+                    onClick = { if (draft.isEdit && draft.onLogin.isNotBlank()) confirmScript = true else saveProfile() },
                 ) { Text(if (state.saving) "…" else t("_save", "Enregistrer")) }
                 OutlinedButton(onClick = { profilesVm.closeDraft() }) { Text(t("_cancel", "Annuler")) }
             }

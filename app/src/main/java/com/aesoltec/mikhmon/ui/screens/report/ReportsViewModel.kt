@@ -31,7 +31,7 @@ class ReportsViewModel(private val session: RouterSessionManager) : ViewModel() 
     ) {
         val filtered: List<SaleRecord>
             get() = if (prefix.isBlank()) records else records.filter { it.user.startsWith(prefix, ignoreCase = true) }
-        val total: Long get() = filtered.sumOf { it.price }
+        val total: java.math.BigDecimal get() = filtered.sumOf { it.price }
     }
 
     private val _state = MutableStateFlow(UiState())

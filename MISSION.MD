@@ -172,3 +172,9 @@ Ajout du tri des utilisateurs par nom, serveur, profil, MAC, durée, octets et c
 ### Correction de découverte réseau
 Écoute MNDP prolongée à 35 s avec demandes répétées et résultats progressifs. Ajout d'une recherche explicite des ports API sur des plages IPv4 routées, notamment via VPN/ZeroTier. Les candidats TCP doivent être vérifiés avec les identifiants du routeur. Aucun essai sur le téléphone de l'utilisateur disponible.
 Validation du correctif découverte : build réussi, 21 tests réussis. Accents de trois écrans corrigés. Essai sur VPN réel restant.
+
+### Audit des scripts et expirations
+
+Comparaison des modèles de profil et du moniteur avec les expressions PHP v7135. Ajout de références générées et de tests de comparaison, correction des métadonnées MAC et préservation des limites et commentaires lors de l’édition. Les rapports conservent les décimales. Détails et limites dans docs/routeros-script-audit.md.
+
+La validation sur routeur réel reste nécessaire pour les échéances, les fuseaux, les tickets et la comptabilisation. Aucun changement appliqué aux routeurs existants.

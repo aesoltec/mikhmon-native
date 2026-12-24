@@ -208,7 +208,7 @@ private fun SummaryContent(records: List<SaleRecord>, currency: String) {
         return
     }
     val byDay = records.groupBy { it.date }.toSortedMap()
-    val max = byDay.values.maxOf { recordsOfDay -> recordsOfDay.sumOf { it.price } }.coerceAtLeast(1)
+    val max = byDay.values.maxOf { recordsOfDay -> recordsOfDay.sumOf { it.price } }.coerceAtLeast(java.math.BigDecimal.ONE)
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxSize()) {
         item {
             Card(Modifier.fillMaxWidth()) {
