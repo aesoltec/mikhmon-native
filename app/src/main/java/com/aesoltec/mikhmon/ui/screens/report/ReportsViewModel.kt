@@ -30,7 +30,10 @@ class ReportsViewModel(private val session: RouterSessionManager) : ViewModel() 
         val message: String? = null,
     ) {
         val filtered: List<SaleRecord>
-            get() = if (prefix.isBlank()) records else records.filter { it.user.startsWith(prefix, ignoreCase = true) }
+            get() = if (prefix.isBlank()) records else records.filter { record ->
+                listOf(record.user, record.profile, record.comment, record.date, record.time)
+                    .any { it.contains(prefix.trim(), ignoreCase = true) }
+            }
         val total: java.math.BigDecimal get() = filtered.sumOf { it.price }
     }
 

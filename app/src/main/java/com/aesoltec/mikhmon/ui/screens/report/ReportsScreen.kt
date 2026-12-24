@@ -143,7 +143,7 @@ fun ReportsScreen(vm: AppViewModel, onOpenDrawer: () -> Unit, userLog: Boolean =
             OutlinedTextField(
                 state.prefix,
                 { reportsVm.setPrefix(it) },
-                label = { Text(t("_prefix", "Préfixe utilisateur")) },
+                label = { Text(t("_search", "Rechercher")) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
             )

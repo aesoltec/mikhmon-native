@@ -178,3 +178,7 @@ Validation du correctif découverte : build réussi, 21 tests réussis. Accents 
 Comparaison des modèles de profil et du moniteur avec les expressions PHP v7135. Ajout de références générées et de tests de comparaison, correction des métadonnées MAC et préservation des limites et commentaires lors de l’édition. Les rapports conservent les décimales. Détails et limites dans docs/routeros-script-audit.md.
 
 La validation sur routeur réel reste nécessaire pour les échéances, les fuseaux, les tickets et la comptabilisation. Aucun changement appliqué aux routeurs existants.
+
+### Filtres Utilisateurs et Rapport
+
+Les sélecteurs Profil et Commentaire filtrent la liste des utilisateurs séparément ou ensemble. La recherche reste combinable. Le sélecteur de commentaires propose une recherche et le retour à tous les commentaires. Dans les rapports, la recherche couvre aussi le profil, le commentaire et la date. Build et tests unitaires réussis. Vérification visuelle sur téléphone restante.

@@ -227,24 +227,32 @@ private fun UsersList(
                     }
                 }
             }
+            SearchField(search, { search = it }, t("_search", "Rechercher…"))
             Row(
-                Modifier.horizontalScroll(rememberScrollState()),
+                Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                FilterChip(
-                    selected = state.filterProfile == "all",
-                    onClick = { usersVm.setProfileFilter("all") },
-                    label = { Text(t("_show_all", "Tout")) },
-                )
-                state.profiles.forEach { profile ->
-                    FilterChip(
-                        selected = state.filterProfile == profile,
-                        onClick = { usersVm.setProfileFilter(profile) },
-                        label = { Text(profile) },
-                    )
+                Box(Modifier.weight(1f)) {
+                    var profilesOpen by remember { mutableStateOf(false) }
+                    OutlinedButton(onClick = { profilesOpen = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (state.filterProfile == "all") "Profil" else state.filterProfile,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    DropdownMenu(expanded = profilesOpen, onDismissRequest = { profilesOpen = false }) {
+                        (listOf("all") + state.profiles.filter { it != "all" }).forEach { profile ->
+                            DropdownMenuItem(
+                                text = { Text(if (profile == "all") "Tous les profils" else profile) },
+                                onClick = { usersVm.setProfileFilter(profile); profilesOpen = false },
+                            )
+                        }
+                    }
+                }
+                OutlinedButton(onClick = { commentPicker = true }, modifier = Modifier.weight(1f)) {
+                    Text(state.filterComment?.ifBlank { "Sans commentaire" } ?: "Commentaire",
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            SearchField(search, { search = it }, t("_search", "Rechercher…"))
             Row(
                 Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
