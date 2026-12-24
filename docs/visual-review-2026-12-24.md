@@ -52,3 +52,6 @@ Sur le site desktop, la barre latérale est permanente et les panneaux peuvent �
 
 ## Complément Bons
 La grille PHP de users-by-profile est désormais représentée par VoucherProfilesScreen. Les cartes utilisent la palette CSS et proposent Ouvrir et Générer. Le profil sélectionné est transmis au formulaire. Sur téléphone étroit, une carte occupe la largeur disponible.
+
+## Captures de 14 h 22
+Sur écran étroit, les actions secondaires de la liste utilisateurs sont regroupées dans un menu. Les modes d'expiration du formulaire de profil utilisent plusieurs lignes. Les captures PHP montrent un tableau desktop et les captures Android des cartes. La disposition reste adaptée à la largeur mobile.

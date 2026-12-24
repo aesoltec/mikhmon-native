@@ -154,3 +154,6 @@ Validation du lot : assembleDebug et testDebugUnitTest réussis, 16 tests et 0 �
 
 ### Correction Bons du 24 décembre 2026
 La capture PHP montre une grille de profils. Ajout d'un écran Bons avec compteurs par profil, couleurs CSS, ouverture de la liste filtrée et génération avec profil présélectionné. La grille s'adapte à la largeur disponible. Le formulaire reste accessible depuis Utilisateurs / Générer. Validation sur téléphone et routeur restante.
+
+### Ajustements des captures de 14 h 22
+Le menu des actions utilisateurs évite le texte Expirés coupé sur écran étroit. L'icône d'actualisation est corrigée. Les modes d'expiration du profil passent à la ligne pour rester accessibles. Validation visuelle sur téléphone encore nécessaire.

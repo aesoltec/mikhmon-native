@@ -1,6 +1,8 @@
 package com.aesoltec.mikhmon.ui.screens.users
 
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,7 +17,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LockOpen
@@ -24,6 +27,8 @@ import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -137,18 +142,38 @@ private fun UsersList(
     MikhmonScreen(
         title = t("_users", "Utilisateurs"),
         onOpenDrawer = onOpenDrawer,
-        actions = { IconButton(onClick = { usersVm.load() }) { Icon(Icons.Outlined.Check, "Actualiser") } },
+        actions = { IconButton(onClick = { usersVm.load() }) { Icon(Icons.Outlined.Refresh, "Actualiser") } },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().padding(horizontal = 12.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Button(onClick = { usersVm.openAdd() }) {
-                    Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
-                    Text(" ${t("_add_user", "Ajouter un utilisateur")}")
-                }
-                TextButton(enabled = state.users.isNotEmpty(), onClick = { exportUsers("script") }) { Text("Script") }
-                TextButton(enabled = state.users.isNotEmpty(), onClick = { exportUsers("csv") }) { Text("CSV") }
-                TextButton(onClick = { usersVm.setExpiredOnly(!state.expiredOnly) }) {
-                    Text(if (state.expiredOnly) t("_show_all", "Tout afficher") else t("_expired", "Expir√©s"))
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                var menuOpen by remember { mutableStateOf(false) }
+                val compact = maxWidth < 420.dp
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Button(onClick = { usersVm.openAdd() }) {
+                        Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
+                        Text(" ${t("_add_user", "Ajouter un utilisateur")}", maxLines = 1)
+                    }
+                    if (!compact) {
+                        TextButton(enabled = state.users.isNotEmpty(), onClick = { exportUsers("script") }) { Text("Script") }
+                        TextButton(enabled = state.users.isNotEmpty(), onClick = { exportUsers("csv") }) { Text("CSV") }
+                    }
+                    Box {
+                        IconButton(onClick = { menuOpen = true }) { Icon(Icons.Outlined.MoreVert, "Autres actions") }
+                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                            if (compact) {
+                                DropdownMenuItem(text = { Text("Script") }, enabled = state.users.isNotEmpty(), onClick = { menuOpen = false; exportUsers("script") })
+                                DropdownMenuItem(text = { Text("CSV") }, enabled = state.users.isNotEmpty(), onClick = { menuOpen = false; exportUsers("csv") })
+                            }
+                            DropdownMenuItem(
+                                text = { Text(if (state.expiredOnly) t("_show_all", "Tout afficher") else t("_expired", "ExpirÈs")) },
+                                onClick = { menuOpen = false; usersVm.setExpiredOnly(!state.expiredOnly) },
+                            )
+                        }
+                    }
                 }
             }
             Row(
@@ -271,7 +296,7 @@ private fun UserCard(
                 }
                 IconButton(onClick = onRemove) { Icon(Icons.Outlined.Delete, "Supprimer", tint = MaterialTheme.colorScheme.error) }
             }
-            val uptime = RouterOsFormat.humanDuration(user["uptime"], keepSeconds = true)
+            val uptime = RouterOsFormat.humanDuration(user["uptime"]?.ifBlank { "0" } ?: "0", keepSeconds = true)
             if (uptime.isNotBlank()) {
                 Text("Uptime: $uptime", style = MaterialTheme.typography.bodySmall)
             }

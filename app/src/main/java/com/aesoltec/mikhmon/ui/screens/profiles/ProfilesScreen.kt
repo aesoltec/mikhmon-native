@@ -1,5 +1,7 @@
 package com.aesoltec.mikhmon.ui.screens.profiles
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -156,6 +158,7 @@ private fun ProfileList(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ProfileForm(
     state: HotspotProfilesViewModel.UiState,
@@ -183,7 +186,7 @@ private fun ProfileForm(
             OutlinedTextField(sharedUsers, { sharedUsers = it }, label = { Text("Shared Users") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(rateLimit, { rateLimit = it }, label = { Text("Rate limit [up/down]") }, placeholder = { Text("512k/1M") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             Text(t("_expired_mode", "Mode d'expiration"), style = MaterialTheme.typography.titleSmall)
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 expiryModes.forEach { (key, label) ->
                     FilterChip(selected = expMode == key, onClick = { expMode = key }, label = { Text(label) })
                 }
