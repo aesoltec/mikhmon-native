@@ -165,3 +165,6 @@ Validation du lot découverte : build réussi, 18 tests réussis. Aucun appareil
 ### Recherche et regroupement des utilisateurs
 La liste conserve l'inventaire complet pour proposer les profils et commentaires. Recherche combinable avec profil, commentaire et expiration, regroupement par profil ou commentaire, impression individuelle ou de la sélection et export de la sélection. Les suppressions globales restent confirmées.
 Validation du lot utilisateurs : build réussi, 20 tests réussis. Les parcours sur routeur et téléphone restent à vérifier.
+
+### Complément des captures Utilisateurs et Générer
+Ajout du tri des utilisateurs par nom, serveur, profil, MAC, durée, octets et commentaire. Les commentaires sont cliquables pour filtrer les lots. Les impressions standard, QR et petit sont visibles pour la sélection. Le générateur propose Fermer, Liste des utilisateurs, Générer et les trois impressions, activées après génération.

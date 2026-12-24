@@ -114,7 +114,9 @@ fun MainShell(
                 )
             }
             composable(Routes.VOUCHER_GENERATE, arguments = listOf(navArgument("profile") { type = NavType.StringType; defaultValue = "" })) { entry ->
-                VouchersScreen(vm, openDrawer, entry.arguments?.getString("profile").orEmpty())
+                VouchersScreen(vm, openDrawer, entry.arguments?.getString("profile").orEmpty(),
+                    onClose = { if (!navController.popBackStack()) navigate(Routes.DASHBOARD) },
+                    onUsers = { navigate(Routes.USERS) })
             }
             composable(Routes.USERS_PROFILE, arguments = listOf(navArgument("profile") { type = NavType.StringType; defaultValue = "all" })) { entry ->
                 HotspotUsersScreen(vm, openDrawer, initialProfile = entry.arguments?.getString("profile") ?: "all",

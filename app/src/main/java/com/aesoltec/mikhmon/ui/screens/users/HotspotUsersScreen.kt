@@ -1,5 +1,6 @@
 package com.aesoltec.mikhmon.ui.screens.users
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -106,17 +107,30 @@ private fun UsersList(
     var pendingRemoveComment by remember { mutableStateOf<String?>(null) }
     var confirmExpired by remember { mutableStateOf(false) }
     var grouping by remember { mutableStateOf(UserGrouping.NONE) }
+    var sort by remember { mutableStateOf(UserSort.NAME) }
+    var ascending by remember { mutableStateOf(true) }
+    var sortMenu by remember { mutableStateOf(false) }
     var commentPicker by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val routerLogo = remember(vm.activeProfile?.id) { vm.activeProfile?.id?.let { vm.logos.load(it) } }
     val filtered = remember(state.users, state.filterProfile, state.filterComment, state.expiredOnly, search) {
         filterHotspotUsers(state.users, state.filterProfile, state.filterComment, state.expiredOnly, search)
     }
-    val groups = remember(filtered, grouping) {
+    val sorted = remember(filtered, sort, ascending) {
+        val comparator = Comparator<Map<String, String>> { a, b ->
+            if (sort == UserSort.IN || sort == UserSort.OUT) {
+                (a[sort.key]?.toLongOrNull() ?: 0L).compareTo(b[sort.key]?.toLongOrNull() ?: 0L)
+            } else if (sort == UserSort.UPTIME) {
+                (RouterOsFormat.parseDuration(a[sort.key]) ?: 0L).compareTo(RouterOsFormat.parseDuration(b[sort.key]) ?: 0L)
+            } else a[sort.key].orEmpty().compareTo(b[sort.key].orEmpty(), ignoreCase = true)
+        }
+        filtered.sortedWith(if (ascending) comparator else comparator.reversed())
+    }
+    val groups = remember(sorted, grouping) {
         when (grouping) {
-            UserGrouping.NONE -> listOf("" to filtered)
-            UserGrouping.PROFILE -> filtered.groupBy { it["profile"].orEmpty() }.toSortedMap().toList()
-            UserGrouping.COMMENT -> filtered.groupBy { it["comment"].orEmpty() }.toSortedMap().toList()
+            UserGrouping.NONE -> listOf("" to sorted)
+            UserGrouping.PROFILE -> sorted.groupBy { it["profile"].orEmpty() }.toSortedMap().toList()
+            UserGrouping.COMMENT -> sorted.groupBy { it["comment"].orEmpty() }.toSortedMap().toList()
         }
     }
 
@@ -205,15 +219,6 @@ private fun UsersList(
                             DropdownMenuItem(text = { Text(t("_generate", "Générer")) }, onClick = {
                                 menuOpen = false; onGenerate(state.filterProfile.takeUnless { it == "all" }.orEmpty())
                             })
-                            listOf(
-                                Triple("Imprimer standard", VoucherTemplateKind.DEFAULT, false),
-                                Triple("Imprimer QR", VoucherTemplateKind.DEFAULT, true),
-                                Triple("Imprimer petit", VoucherTemplateKind.SMALL, true),
-                            ).forEach { (label, kind, qr) ->
-                                DropdownMenuItem(text = { Text(label) }, enabled = filtered.isNotEmpty(), onClick = {
-                                    menuOpen = false; printUsers(filtered, kind, qr)
-                                })
-                            }
                             DropdownMenuItem(
                                 text = { Text(if (state.expiredOnly) t("_show_all", "Tout afficher") else t("_expired", "Expirés")) },
                                 onClick = { menuOpen = false; usersVm.setExpiredOnly(!state.expiredOnly) },
@@ -240,6 +245,26 @@ private fun UsersList(
                 }
             }
             SearchField(search, { search = it }, t("_search", "Rechercherâ€¦"))
+            Row(
+                Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Button(onClick = { printUsers(sorted, VoucherTemplateKind.DEFAULT, false) }, enabled = sorted.isNotEmpty()) { Text("Par défaut") }
+                Button(onClick = { printUsers(sorted, VoucherTemplateKind.DEFAULT, true) }, enabled = sorted.isNotEmpty()) { Text("QR") }
+                Button(onClick = { printUsers(sorted, VoucherTemplateKind.SMALL, true) }, enabled = sorted.isNotEmpty()) { Text("Petit") }
+                Box {
+                    OutlinedButton(onClick = { sortMenu = true }) { Text("Tri : ${sort.label}") }
+                    DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
+                        DropdownMenuItem(text = { Text(if (ascending) "Ordre décroissant" else "Ordre croissant") }, onClick = {
+                            ascending = !ascending; sortMenu = false
+                        })
+                        UserSort.entries.forEach { option ->
+                            DropdownMenuItem(text = { Text(option.label) }, onClick = { sort = option; sortMenu = false })
+                        }
+                    }
+                }
+            }
             VerticalSpacer(4)
             state.error?.let { ErrorBox(it) { usersVm.load() } }
             state.message?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }
@@ -282,6 +307,7 @@ private fun UsersList(
                                 onToggle = { usersVm.toggleEnabled(user) },
                                 onRemove = { pendingRemove = user },
                                 onPrint = { kind, qr -> printUsers(listOf(user), kind, qr) },
+                                onComment = { usersVm.setCommentFilter(it) },
                             )
                         }
                     }
@@ -326,6 +352,12 @@ private fun UsersList(
             onDismiss = { confirmExpired = false },
         )
     }
+}
+
+private enum class UserSort(val label: String, val key: String) {
+    NAME("Nom", "name"), SERVER("Serveur", "server"), PROFILE("Profil", "profile"),
+    MAC("MAC", "mac-address"), UPTIME("Temps", "uptime"), IN("Bytes In", "bytes-in"),
+    OUT("Bytes Out", "bytes-out"), COMMENT("Commentaire", "comment"),
 }
 
 internal enum class UserGrouping(val label: String) {
@@ -377,6 +409,7 @@ private fun UserCard(
     onToggle: () -> Unit,
     onRemove: () -> Unit,
     onPrint: (VoucherTemplateKind, Boolean) -> Unit,
+    onComment: (String) -> Unit,
 ) {
     val disabled = user["disabled"] == "true"
     val expired = user["limit-uptime"] == "1s"
@@ -417,6 +450,7 @@ private fun UserCard(
                 }
                 IconButton(onClick = onRemove) { Icon(Icons.Outlined.Delete, "Supprimer", tint = MaterialTheme.colorScheme.error) }
             }
+            user["mac-address"]?.takeIf { it.isNotBlank() }?.let { Text("MAC : $it", style = MaterialTheme.typography.bodySmall) }
             val uptime = RouterOsFormat.humanDuration(user["uptime"]?.ifBlank { "0" } ?: "0", keepSeconds = true)
             if (uptime.isNotBlank()) {
                 Text("Uptime: $uptime", style = MaterialTheme.typography.bodySmall)
@@ -427,7 +461,7 @@ private fun UserCard(
                 Text("In: $bytesIn Â· Out: $bytesOut", style = MaterialTheme.typography.bodySmall)
             }
             user["comment"]?.takeIf { it.isNotBlank() }?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(it, Modifier.clickable { onComment(it) }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }

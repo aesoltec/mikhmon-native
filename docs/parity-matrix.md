@@ -65,3 +65,5 @@ Le statut d'expiration natif d'un voucher compare `bytes-in + bytes-out` à `lim
 Revue navigation et présentation du 2026-12-24 : voir docs/visual-review-2026-12-24.md. Les menus imbriqués et le graphique de trafic sont présents. La parité visuelle sur appareil et les opérations réelles RouterOS restent à valider.
 
 Utilisateurs : filtres combinables profil, commentaire, expiration et recherche. Regroupement par profil ou commentaire, impression standard/QR/petit et export de la sélection. Voir HotspotUsersScreen.
+
+Complément visuel : tri des colonnes sur les cartes mobiles, commentaire cliquable et barre d'impression. Le générateur dispose des actions de la capture PHP. Les impressions utilisent le dernier lot généré.

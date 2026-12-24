@@ -1,5 +1,8 @@
 package com.aesoltec.mikhmon.ui.screens.voucher
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,6 +14,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ConfirmationNumber
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -67,7 +72,9 @@ private fun buildVoucherData(vm: AppViewModel, state: VouchersViewModel.UiState,
 
 /** GÃ©nÃ©ration de vouchers en lot avec aperÃ§u des codes crÃ©Ã©s. */
 @Composable
-fun VouchersScreen(vm: AppViewModel, onOpenDrawer: () -> Unit, initialProfile: String = "") {
+@OptIn(ExperimentalLayoutApi::class)
+fun VouchersScreen(vm: AppViewModel, onOpenDrawer: () -> Unit, initialProfile: String = "",
+    onClose: () -> Unit = {}, onUsers: () -> Unit = {}) {
     val voucherVm: VouchersViewModel = viewModel(factory = VouchersViewModel.factory(vm.session))
     val state by voucherVm.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { voucherVm.load() }
@@ -98,7 +105,21 @@ fun VouchersScreen(vm: AppViewModel, onOpenDrawer: () -> Unit, initialProfile: S
         if (profile.isBlank()) profile = state.profiles.firstOrNull().orEmpty()
     }
 
-    MikhmonScreen(title = t("_vouchers", "Bons"), onOpenDrawer = onOpenDrawer) { padding ->
+    fun generate() {
+        val count = qty.toIntOrNull() ?: return
+        if (count !in 1..560 || profile.isBlank() || state.generating) return
+        voucherVm.generate(GenerateParams(
+            qty = count, server = server, mode = mode, length = length.toIntOrNull() ?: 4,
+            prefix = prefix, charset = charset, profile = profile, timeLimit = timeLimit,
+            dataLimit = dataLimit, dataUnit = dataUnit, comment = comment,
+        ))
+    }
+    fun printBatch(kind: VoucherTemplateKind, withQr: Boolean) {
+        printVouchers(context, buildVoucherData(vm, state, withQr), kind, vm.voucherTemplates.load(kind), routerLogo)
+    }
+    val canGenerate = !state.generating && qty.toIntOrNull()?.let { it in 1..560 } == true && profile.isNotBlank()
+
+    MikhmonScreen(title = t("_generate", "Générer"), onOpenDrawer = onOpenDrawer) { padding ->
         Column(
             Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -160,21 +181,9 @@ fun VouchersScreen(vm: AppViewModel, onOpenDrawer: () -> Unit, initialProfile: S
                 )
                 state.error?.let { ErrorBox(it) }
                 state.message?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }
-                Button(
-                    enabled = !state.generating && qty.toIntOrNull()?.let { it in 1..560 } == true && profile.isNotBlank(),
-                    onClick = {
-                        voucherVm.generate(
-                            GenerateParams(
-                                qty = qty.toIntOrNull()?.coerceIn(1, 560) ?: 1,
-                                server = server, mode = mode, length = length.toIntOrNull() ?: 4,
-                                prefix = prefix, charset = charset, profile = profile,
-                                timeLimit = timeLimit, dataLimit = dataLimit, dataUnit = dataUnit,
-                                comment = comment,
-                            )
-                        )
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text(if (state.generating) t("_processing", "Traitementâ€¦") else t("_generate", "GÃ©nÃ©rer")) }
+                Button(enabled = canGenerate, onClick = { generate() }, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (state.generating) t("_processing", "Traitement…") else t("_generate", "Générer"))
+                }
             }
 
             SectionCard(title = t("_voucher_code", "VÃ©rifier un voucher")) {
