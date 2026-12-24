@@ -66,7 +66,7 @@ fun RouterListScreen(
             TopAppBar(
                 title = { Text("MIKHMON") },
                 actions = {
-                    IconButton(onClick = { showDiscovery = true }) { Icon(Icons.Outlined.Search, "D�couverte r�seau") }
+                    IconButton(onClick = { showDiscovery = true }) { Icon(Icons.Outlined.Search, "Découverte réseau") }
                     IconButton(onClick = { showSettings = true }) { Icon(Icons.Outlined.Settings, "Réglages") }
                     IconButton(onClick = onLogout) { Icon(Icons.Outlined.Logout, t("_logout", "Déconnexion")) }
                 },

@@ -119,7 +119,7 @@ fun VouchersScreen(vm: AppViewModel, onOpenDrawer: () -> Unit, initialProfile: S
     }
     val canGenerate = !state.generating && qty.toIntOrNull()?.let { it in 1..560 } == true && profile.isNotBlank()
 
-    MikhmonScreen(title = t("_generate", "Générer"), onOpenDrawer = onOpenDrawer) { padding ->
+    MikhmonScreen(title = t("_generate", "GÃ©nÃ©rer"), onOpenDrawer = onOpenDrawer) { padding ->
         Column(
             Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -182,7 +182,7 @@ fun VouchersScreen(vm: AppViewModel, onOpenDrawer: () -> Unit, initialProfile: S
                 state.error?.let { ErrorBox(it) }
                 state.message?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }
                 Button(enabled = canGenerate, onClick = { generate() }, modifier = Modifier.fillMaxWidth()) {
-                    Text(if (state.generating) t("_processing", "Traitement…") else t("_generate", "Générer"))
+                    Text(if (state.generating) t("_processing", "Traitementâ€¦") else t("_generate", "GÃ©nÃ©rer"))
                 }
             }
 

@@ -10,10 +10,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.aesoltec.mikhmon.core.discovery.DiscoveredRouter
 import com.aesoltec.mikhmon.core.discovery.RouterDiscovery
 import com.aesoltec.mikhmon.data.model.RouterProfile
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 @Composable
@@ -26,79 +29,120 @@ fun RouterDiscoveryDialog(
     val context = LocalContext.current
     var routers by remember { mutableStateOf<List<DiscoveredRouter>>(emptyList()) }
     var busy by remember { mutableStateOf(false) }
+    var scanJob by remember { mutableStateOf<Job?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     var agentId by remember { mutableStateOf<String?>(null) }
     var expanded by remember { mutableStateOf(false) }
+    var range by remember { mutableStateOf("") }
+    var tls by remember { mutableStateOf(false) }
     val agent = profiles.firstOrNull { it.id == agentId }
 
     fun scan(kind: String) {
-        scope.launch {
-            busy = true
-            message = null
-            routers = emptyList()
+        if (busy) return
+        busy = true
+        message = null
+        routers = emptyList()
+        fun found(router: DiscoveredRouter) {
+            scope.launch {
+                if (routers.none { it.mac == router.mac && it.address == router.address }) routers = routers + router
+            }
+        }
+        scanJob = scope.launch {
             try {
-                val result = if (kind == "local") {
-                    val wifi = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
-                    val lock = wifi?.createMulticastLock("mikhmon-discovery")?.apply { setReferenceCounted(false) }
-                    try {
-                        runCatching { lock?.acquire() }
-                        RouterDiscovery.AgentResult(RouterDiscovery.local())
-                    } finally {
-                        if (lock?.isHeld == true) lock.release()
+                val result = when (kind) {
+                    "local" -> {
+                        val wifi = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+                        val lock = wifi?.createMulticastLock("mikhmon-discovery")?.apply { setReferenceCounted(false) }
+                        try {
+                            runCatching { lock?.acquire() }
+                            RouterDiscovery.AgentResult(RouterDiscovery.local { found(it) })
+                        } finally {
+                            if (lock?.isHeld == true) lock.release()
+                        }
                     }
-                } else {
-                    RouterDiscovery.viaAgent(requireNotNull(agent), romon = kind == "romon")
+                    "range" -> RouterDiscovery.AgentResult(RouterDiscovery.routed(range, if (tls) 8729 else 8728) { found(it) })
+                    else -> RouterDiscovery.viaAgent(requireNotNull(agent), romon = kind == "romon")
                 }
-                routers = result.routers
-                message = result.warning ?: if (routers.isEmpty()) "Aucun routeur découvert." else "${routers.size} routeur(s) découvert(s)."
+                if (kind != "local" && kind != "range") routers = result.routers
+                message = result.warning ?: if (result.routers.isEmpty()) "Aucun résultat. Vérifiez les interfaces et le routage." else "${result.routers.size} résultat(s)."
             } catch (e: CancellationException) {
+                message = "Recherche arrêtée."
                 throw e
             } catch (e: Exception) {
                 message = e.message ?: "Découverte impossible."
             } finally {
                 busy = false
+                scanJob = null
             }
         }
     }
 
-    AlertDialog(
-        onDismissRequest = { if (!busy) onDismiss() },
-        title = { Text("Découverte réseau") },
-        text = {
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Découverte locale MNDP sur Wi-Fi ou Ethernet.", style = MaterialTheme.typography.bodySmall)
-                Button(onClick = { scan("local") }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Rechercher sur le réseau local") }
-                Text("Via un routeur enregistré et accessible par IP ou VPN", style = MaterialTheme.typography.bodySmall)
-                Box {
-                    OutlinedButton(onClick = { expanded = true }, enabled = !busy && profiles.isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
-                        Text(agent?.name ?: "Choisir un agent")
+    Dialog(
+        onDismissRequest = { scanJob?.cancel(); onDismiss() },
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Surface(Modifier.fillMaxSize()) {
+            LazyColumn(
+                Modifier.fillMaxSize().padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                item {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Découverte réseau", style = MaterialTheme.typography.titleLarge)
+                        TextButton(onClick = { scanJob?.cancel(); onDismiss() }) { Text("Fermer") }
                     }
-                    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                        profiles.forEach { profile ->
-                            DropdownMenuItem(text = { Text(profile.name) }, onClick = { agentId = profile.id; expanded = false })
+                    Text("MNDP local · écoute de 35 secondes", style = MaterialTheme.typography.titleSmall)
+                    Button(onClick = { scan("local") }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Rechercher sur le réseau local") }
+                }
+                item {
+                    Text("Réseau routé / VPN / ZeroTier", style = MaterialTheme.typography.titleSmall)
+                    Text("Indiquez une plage joignable depuis le téléphone. Seul le port API choisi sera testé.", style = MaterialTheme.typography.bodySmall)
+                    OutlinedTextField(range, { range = it }, label = { Text("IPv4 ou CIDR, ex. 172.25.74.0/24") },
+                        singleLine = true, modifier = Modifier.fillMaxWidth(), enabled = !busy)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selected = !tls, onClick = { tls = false }, enabled = !busy, label = { Text("API 8728") })
+                        FilterChip(selected = tls, onClick = { tls = true }, enabled = !busy, label = { Text("TLS 8729") })
+                    }
+                    Button(onClick = { scan("range") }, enabled = !busy && RouterDiscovery.routedTargets(range) != null,
+                        modifier = Modifier.fillMaxWidth()) { Text("Chercher les ports accessibles") }
+                    Text("Plage /24 à /32. Les résultats sont des candidats TCP à vérifier.", style = MaterialTheme.typography.bodySmall)
+                }
+                item {
+                    Text("Via un agent enregistré", style = MaterialTheme.typography.titleSmall)
+                    Box {
+                        OutlinedButton(onClick = { expanded = true }, enabled = !busy && profiles.isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
+                            Text(agent?.name ?: "Choisir un agent")
+                        }
+                        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                            profiles.forEach { profile ->
+                                DropdownMenuItem(text = { Text(profile.name) }, onClick = { agentId = profile.id; expanded = false })
+                            }
                         }
                     }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { scan("neighbors") }, enabled = !busy && agent != null) { Text("Voisins IP") }
+                        OutlinedButton(onClick = { scan("romon") }, enabled = !busy && agent != null) { Text("RoMON") }
+                    }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { scan("neighbors") }, enabled = !busy && agent != null, modifier = Modifier.weight(1f)) { Text("Voisins IP") }
-                    OutlinedButton(onClick = { scan("romon") }, enabled = !busy && agent != null, modifier = Modifier.weight(1f)) { Text("RoMON") }
+                item {
+                    if (busy) {
+                        LinearProgressIndicator(Modifier.fillMaxWidth())
+                        TextButton(onClick = { scanJob?.cancel() }) { Text("Arrêter la recherche") }
+                    }
+                    Text(message ?: "${routers.size} résultat(s) reçu(s)", style = MaterialTheme.typography.bodyMedium)
                 }
-                Text("RoMON nécessite un agent configuré. Pour ajouter un résultat sans IP, renseignez son adresse de gestion.", style = MaterialTheme.typography.bodySmall)
-                if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-                message?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-                LazyColumn(Modifier.fillMaxWidth().heightIn(max = 250.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(routers) { router ->
-                        Card(Modifier.fillMaxWidth()) {
-                            Column(Modifier.padding(10.dp)) {
-                                Text(router.identity.ifBlank { router.mac.ifBlank { router.address } }, style = MaterialTheme.typography.titleSmall)
-                                Text(listOf(router.address, router.mac, router.board, router.version, router.detail).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
-                                TextButton(onClick = { onAdd(router) }) { Text("Ajouter ce routeur") }
-                            }
+                items(routers) { router ->
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(12.dp)) {
+                            Text(router.identity.ifBlank { router.mac.ifBlank { router.address } }, style = MaterialTheme.typography.titleSmall)
+                            Text(listOf(router.source, router.address, router.mac, router.board, router.version, router.detail)
+                                .filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
+                            if (router.address.isBlank()) Text("Renseignez une IP de gestion dans le formulaire.", style = MaterialTheme.typography.bodySmall)
+                            TextButton(onClick = { scanJob?.cancel(); onAdd(router) }) { Text("Ajouter ce routeur") }
                         }
                     }
                 }
             }
-        },
-        confirmButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text("Fermer") } },
-    )
+        }
+    }
 }

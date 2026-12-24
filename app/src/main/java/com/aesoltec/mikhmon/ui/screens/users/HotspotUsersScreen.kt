@@ -216,11 +216,11 @@ private fun UsersList(
                                 DropdownMenuItem(text = { Text("Script") }, enabled = state.users.isNotEmpty(), onClick = { menuOpen = false; exportUsers("script") })
                                 DropdownMenuItem(text = { Text("CSV") }, enabled = state.users.isNotEmpty(), onClick = { menuOpen = false; exportUsers("csv") })
                             }
-                            DropdownMenuItem(text = { Text(t("_generate", "Générer")) }, onClick = {
+                            DropdownMenuItem(text = { Text(t("_generate", "GÃ©nÃ©rer")) }, onClick = {
                                 menuOpen = false; onGenerate(state.filterProfile.takeUnless { it == "all" }.orEmpty())
                             })
                             DropdownMenuItem(
-                                text = { Text(if (state.expiredOnly) t("_show_all", "Tout afficher") else t("_expired", "Expirés")) },
+                                text = { Text(if (state.expiredOnly) t("_show_all", "Tout afficher") else t("_expired", "ExpirÃ©s")) },
                                 onClick = { menuOpen = false; usersVm.setExpiredOnly(!state.expiredOnly) },
                             )
                         }
@@ -250,13 +250,13 @@ private fun UsersList(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Button(onClick = { printUsers(sorted, VoucherTemplateKind.DEFAULT, false) }, enabled = sorted.isNotEmpty()) { Text("Par défaut") }
+                Button(onClick = { printUsers(sorted, VoucherTemplateKind.DEFAULT, false) }, enabled = sorted.isNotEmpty()) { Text("Par dÃ©faut") }
                 Button(onClick = { printUsers(sorted, VoucherTemplateKind.DEFAULT, true) }, enabled = sorted.isNotEmpty()) { Text("QR") }
                 Button(onClick = { printUsers(sorted, VoucherTemplateKind.SMALL, true) }, enabled = sorted.isNotEmpty()) { Text("Petit") }
                 Box {
                     OutlinedButton(onClick = { sortMenu = true }) { Text("Tri : ${sort.label}") }
                     DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
-                        DropdownMenuItem(text = { Text(if (ascending) "Ordre décroissant" else "Ordre croissant") }, onClick = {
+                        DropdownMenuItem(text = { Text(if (ascending) "Ordre dÃ©croissant" else "Ordre croissant") }, onClick = {
                             ascending = !ascending; sortMenu = false
                         })
                         UserSort.entries.forEach { option ->
@@ -293,7 +293,7 @@ private fun UsersList(
                         if (grouping != UserGrouping.NONE) {
                             item(key = "group:$group") {
                                 Text(
-                                    "${group.ifBlank { "Sans valeur" }} · ${users.size}",
+                                    "${group.ifBlank { "Sans valeur" }} Â· ${users.size}",
                                     Modifier.fillMaxWidth().padding(vertical = 6.dp),
                                     style = MaterialTheme.typography.titleSmall,
                                     color = MaterialTheme.colorScheme.primary,

@@ -25,4 +25,12 @@ class RouterDiscoveryTest {
         assertNull(RouterDiscovery.decode(packet, packet.size, ""))
         assertNull(RouterDiscovery.decode(packet, packet.size + 1, ""))
     }
+    @Test fun validatesRoutedRanges() {
+        assertEquals(listOf("172.25.74.1", "172.25.74.2"), RouterDiscovery.routedTargets("172.25.74.1,172.25.74.2"))
+        assertEquals(254, RouterDiscovery.ipv4Targets("172.25.74.42/24")!!.size)
+        assertEquals(listOf("10.0.0.0", "10.0.0.1"), RouterDiscovery.ipv4Targets("10.0.0.0/31"))
+        assertNull(RouterDiscovery.routedTargets("172.25.0.0/16"))
+        assertNull(RouterDiscovery.routedTargets("999.0.0.1"))
+        assertNull(RouterDiscovery.routedTargets(""))
+    }
 }

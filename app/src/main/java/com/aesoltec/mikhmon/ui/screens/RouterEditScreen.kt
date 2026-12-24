@@ -46,8 +46,8 @@ fun RouterEditScreen(vm: AppViewModel, profileId: String?, discovered: Discovere
     val existing = remember(profileId) { vm.profiles.value.firstOrNull { it.id == profileId } }
     var name by remember { mutableStateOf(existing?.name ?: discovered?.identity.orEmpty()) }
     var host by remember { mutableStateOf(existing?.host ?: discovered?.address.orEmpty()) }
-    var port by remember { mutableStateOf(existing?.port?.toString() ?: "8728") }
-    var useTls by remember { mutableStateOf(existing?.useTls ?: false) }
+    var port by remember { mutableStateOf(existing?.port?.toString() ?: discovered?.apiPort?.toString() ?: "8728") }
+    var useTls by remember { mutableStateOf(existing?.useTls ?: (discovered?.apiPort == 8729)) }
     var insecureTls by remember { mutableStateOf(existing?.allowInsecureTls ?: false) }
     var username by remember { mutableStateOf(existing?.username ?: "admin") }
     var password by remember { mutableStateOf(existing?.password ?: "") }
@@ -97,7 +97,7 @@ fun RouterEditScreen(vm: AppViewModel, profileId: String?, discovered: Discovere
             Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            discovered?.let { Text("Découvert via ${it.source} · ${it.mac}", style = MaterialTheme.typography.bodySmall) }
+            discovered?.let { Text("DÃ©couvert via ${it.source} Â· ${it.mac}", style = MaterialTheme.typography.bodySmall) }
             OutlinedTextField(name, { name = it }, label = { Text(t("_session_name", "Nom de la session")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(host, { host = it }, label = { Text(t("_router_ip", "Adresse IP / hÃ´te")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

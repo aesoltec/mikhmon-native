@@ -168,3 +168,7 @@ Validation du lot utilisateurs : build réussi, 20 tests réussis. Les parcours 
 
 ### Complément des captures Utilisateurs et Générer
 Ajout du tri des utilisateurs par nom, serveur, profil, MAC, durée, octets et commentaire. Les commentaires sont cliquables pour filtrer les lots. Les impressions standard, QR et petit sont visibles pour la sélection. Le générateur propose Fermer, Liste des utilisateurs, Générer et les trois impressions, activées après génération.
+
+### Correction de découverte réseau
+Écoute MNDP prolongée à 35 s avec demandes répétées et résultats progressifs. Ajout d'une recherche explicite des ports API sur des plages IPv4 routées, notamment via VPN/ZeroTier. Les candidats TCP doivent être vérifiés avec les identifiants du routeur. Aucun essai sur le téléphone de l'utilisateur disponible.
+Validation du correctif découverte : build réussi, 21 tests réussis. Accents de trois écrans corrigés. Essai sur VPN réel restant.
