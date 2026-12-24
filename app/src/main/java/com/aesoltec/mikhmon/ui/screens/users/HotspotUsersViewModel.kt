@@ -62,6 +62,7 @@ class HotspotUsersViewModel(private val session: RouterSessionManager) : ViewMod
         val users: List<Map<String, String>> = emptyList(),
         val profiles: List<String> = emptyList(),
         val servers: List<String> = emptyList(),
+        val profileDetails: Map<String, Map<String, String>> = emptyMap(),
         val filterProfile: String = "all",
         val filterComment: String? = null,
         val expiredOnly: Boolean = false,
@@ -81,16 +82,15 @@ class HotspotUsersViewModel(private val session: RouterSessionManager) : ViewMod
         viewModelScope.launch {
             _state.value = _state.value.copy(loading = true, error = null)
             try {
-                val current = _state.value
-                val queries = buildList {
-                    if (current.expiredOnly) add("?limit-uptime=1s")
-                    else if (!current.filterComment.isNullOrBlank()) add("?comment=${current.filterComment}")
-                    else if (current.filterProfile != "all") add("?profile=${current.filterProfile}")
-                }
-                val users = session.command(listOf("/ip/hotspot/user/print") + queries)
-                val profiles = session.command("/ip/hotspot/user/profile/print").mapNotNull { it["name"] }
+                // Keep the complete inventory for stable profile and comment selectors.
+                val users = session.command("/ip/hotspot/user/print")
+                val profileRows = session.command("/ip/hotspot/user/profile/print")
+                val profiles = profileRows.mapNotNull { it["name"] }
                 val servers = session.command("/ip/hotspot/print").mapNotNull { it["name"] }
-                _state.value = _state.value.copy(loading = false, users = users, profiles = profiles, servers = servers)
+                _state.value = _state.value.copy(
+                    loading = false, users = users, profiles = profiles, servers = servers,
+                    profileDetails = profileRows.mapNotNull { row -> row["name"]?.let { it to row } }.toMap(),
+                )
             } catch (e: Exception) {
                 _state.value = _state.value.copy(loading = false, error = e.message ?: "Erreur RouterOS")
             }
@@ -98,18 +98,19 @@ class HotspotUsersViewModel(private val session: RouterSessionManager) : ViewMod
     }
 
     fun setProfileFilter(profile: String) {
-        _state.value = _state.value.copy(filterProfile = profile, filterComment = null, expiredOnly = false)
-        load()
+        _state.value = _state.value.copy(filterProfile = profile)
     }
 
     fun setCommentFilter(comment: String?) {
-        _state.value = _state.value.copy(filterComment = comment, expiredOnly = false)
-        load()
+        _state.value = _state.value.copy(filterComment = comment)
     }
 
     fun setExpiredOnly(expired: Boolean) {
-        _state.value = _state.value.copy(expiredOnly = expired, filterComment = null)
-        load()
+        _state.value = _state.value.copy(expiredOnly = expired)
+    }
+
+    fun clearFilters() {
+        _state.value = _state.value.copy(filterProfile = "all", filterComment = null, expiredOnly = false)
     }
 
     fun openAdd() {

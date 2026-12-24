@@ -161,3 +161,7 @@ Le menu des actions utilisateurs évite le texte Expirés coupé sur écran étr
 ### Découverte réseau
 Ajout de la découverte MNDP locale et de la consultation des voisins via un agent API enregistré, y compris sur un VPN ou ZeroTier routé. Recherche RoMON demandée à l'agent lorsque disponible via API. Le transport de gestion RoMON/MAC reste absent. Voir docs/network-discovery.md pour les limites et prérequis.
 Validation du lot découverte : build réussi, 18 tests réussis. Aucun appareil Android connecté pour l'essai réseau réel.
+
+### Recherche et regroupement des utilisateurs
+La liste conserve l'inventaire complet pour proposer les profils et commentaires. Recherche combinable avec profil, commentaire et expiration, regroupement par profil ou commentaire, impression individuelle ou de la sélection et export de la sélection. Les suppressions globales restent confirmées.
+Validation du lot utilisateurs : build réussi, 20 tests réussis. Les parcours sur routeur et téléphone restent à vérifier.

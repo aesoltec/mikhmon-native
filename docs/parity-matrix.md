@@ -63,3 +63,5 @@ Le PHP stocke les mots de passe de façon réversible et expose des actions dest
 Le statut d'expiration natif d'un voucher compare `bytes-in + bytes-out` à `limit-bytes-total` (quota réel RouterOS), alors que le PHP ne compare que `bytes-out`. Cette correction est volontaire et consignée dans `MISSION.MD`.
 
 Revue navigation et présentation du 2026-12-24 : voir docs/visual-review-2026-12-24.md. Les menus imbriqués et le graphique de trafic sont présents. La parité visuelle sur appareil et les opérations réelles RouterOS restent à valider.
+
+Utilisateurs : filtres combinables profil, commentaire, expiration et recherche. Regroupement par profil ou commentaire, impression standard/QR/petit et export de la sélection. Voir HotspotUsersScreen.

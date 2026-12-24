@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -16,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Print
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Refresh
@@ -25,6 +27,7 @@ import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
@@ -55,6 +58,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.aesoltec.mikhmon.core.print.printVouchers
+import com.aesoltec.mikhmon.data.model.VoucherData
+import com.aesoltec.mikhmon.data.model.VoucherTemplateKind
 import com.aesoltec.mikhmon.core.util.RouterOsFormat
 import com.aesoltec.mikhmon.ui.AppViewModel
 import com.aesoltec.mikhmon.ui.components.ConfirmDialog
@@ -70,17 +76,18 @@ import android.content.Intent
 
 /** Utilisateurs Hotspot : liste filtrable, crÃ©ation/Ã©dition, activer, supprimer, rÃ©initialiser. */
 @Composable
-fun HotspotUsersScreen(vm: AppViewModel, onOpenDrawer: () -> Unit, startAdd: Boolean = false, initialProfile: String? = null) {
+fun HotspotUsersScreen(vm: AppViewModel, onOpenDrawer: () -> Unit, startAdd: Boolean = false, initialProfile: String? = null, onGenerate: (String) -> Unit = {}) {
     val usersVm: HotspotUsersViewModel = viewModel(factory = HotspotUsersViewModel.factory(vm.session))
     val state by usersVm.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) {
-        if (initialProfile != null) usersVm.setProfileFilter(initialProfile) else usersVm.load()
+        if (initialProfile != null) usersVm.setProfileFilter(initialProfile)
+        usersVm.load()
         if (startAdd) usersVm.openAdd()
     }
 
     val draft = state.draft
     if (draft == null) {
-        UsersList(vm, state, usersVm, onOpenDrawer)
+        UsersList(vm, state, usersVm, onOpenDrawer, onGenerate)
     } else {
         UserForm(state, draft, usersVm, onBack = { usersVm.closeDraft() })
     }
@@ -92,18 +99,53 @@ private fun UsersList(
     state: HotspotUsersViewModel.UiState,
     usersVm: HotspotUsersViewModel,
     onOpenDrawer: () -> Unit,
+    onGenerate: (String) -> Unit,
 ) {
     var search by remember { mutableStateOf("") }
     var pendingRemove by remember { mutableStateOf<Map<String, String>?>(null) }
     var pendingRemoveComment by remember { mutableStateOf<String?>(null) }
     var confirmExpired by remember { mutableStateOf(false) }
+    var grouping by remember { mutableStateOf(UserGrouping.NONE) }
+    var commentPicker by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    val routerLogo = remember(vm.activeProfile?.id) { vm.activeProfile?.id?.let { vm.logos.load(it) } }
+    val filtered = remember(state.users, state.filterProfile, state.filterComment, state.expiredOnly, search) {
+        filterHotspotUsers(state.users, state.filterProfile, state.filterComment, state.expiredOnly, search)
+    }
+    val groups = remember(filtered, grouping) {
+        when (grouping) {
+            UserGrouping.NONE -> listOf("" to filtered)
+            UserGrouping.PROFILE -> filtered.groupBy { it["profile"].orEmpty() }.toSortedMap().toList()
+            UserGrouping.COMMENT -> filtered.groupBy { it["comment"].orEmpty() }.toSortedMap().toList()
+        }
+    }
+
+    fun printUsers(users: List<Map<String, String>>, kind: VoucherTemplateKind, qr: Boolean) {
+        val currency = vm.activeProfile?.currency.orEmpty()
+        val vouchers = users.mapIndexed { index, user ->
+            val profile = user["profile"].orEmpty()
+            val parts = state.profileDetails[profile]?.get("on-login").orEmpty().split(",")
+            val price = parts.getOrNull(4)?.takeIf { it.isNotBlank() && it != "0" }
+                ?: parts.getOrNull(2)?.takeIf { it.isNotBlank() && it != "0" }.orEmpty()
+            val bytes = user["limit-bytes-total"]?.toLongOrNull() ?: 0L
+            VoucherData(
+                hotspotName = vm.activeProfile?.hotspotName.orEmpty(),
+                username = user["name"].orEmpty(), password = user["password"].orEmpty(),
+                profile = profile, timeLimit = user["limit-uptime"].orEmpty(),
+                dataLimit = if (bytes > 0) RouterOsFormat.formatBytes(bytes) else "",
+                price = if (price.isBlank()) "" else "$currency $price",
+                validity = parts.getOrNull(3).orEmpty(), comment = user["comment"].orEmpty(),
+                dnsName = vm.activeProfile?.dnsName.orEmpty(), number = index + 1, qrRequested = qr,
+            )
+        }
+        printVouchers(context, vouchers, kind, vm.voucherTemplates.load(kind), routerLogo)
+    }
 
     fun exportUsers(mode: String) {
         val text = if (mode == "csv") {
             buildString {
                 appendLine("Username,Password,Profile,Time Limit,Data Limit,Comment")
-                state.users.forEach { user ->
+                filtered.forEach { user ->
                     appendLine(
                         listOf("name", "password", "profile", "limit-uptime", "limit-bytes-total", "comment")
                             .joinToString(",") { key -> "\"${user[key].orEmpty().replace("\"", "\"\"")}\"" }
@@ -113,7 +155,7 @@ private fun UsersList(
         } else {
             buildString {
                 appendLine("/ip hotspot user")
-                state.users.forEach { user ->
+                filtered.forEach { user ->
                     appendLine(
                         "add name=\"${user["name"].orEmpty()}\" password=\"${user["password"].orEmpty()}\" " +
                             "profile=\"${user["profile"].orEmpty()}\" comment=\"${user["comment"].orEmpty()}\" " +
@@ -130,14 +172,6 @@ private fun UsersList(
         context.startActivity(Intent.createChooser(intent, "Export utilisateurs"))
     }
 
-    val filtered = remember(state.users, search) {
-        if (search.isBlank()) state.users
-        else state.users.filter { row ->
-            listOf("name", "comment", "profile", "mac-address", "server").any {
-                row[it]?.contains(search, ignoreCase = true) == true
-            }
-        }
-    }
 
     MikhmonScreen(
         title = t("_users", "Utilisateurs"),
@@ -168,6 +202,18 @@ private fun UsersList(
                                 DropdownMenuItem(text = { Text("Script") }, enabled = state.users.isNotEmpty(), onClick = { menuOpen = false; exportUsers("script") })
                                 DropdownMenuItem(text = { Text("CSV") }, enabled = state.users.isNotEmpty(), onClick = { menuOpen = false; exportUsers("csv") })
                             }
+                            DropdownMenuItem(text = { Text(t("_generate", "Générer")) }, onClick = {
+                                menuOpen = false; onGenerate(state.filterProfile.takeUnless { it == "all" }.orEmpty())
+                            })
+                            listOf(
+                                Triple("Imprimer standard", VoucherTemplateKind.DEFAULT, false),
+                                Triple("Imprimer QR", VoucherTemplateKind.DEFAULT, true),
+                                Triple("Imprimer petit", VoucherTemplateKind.SMALL, true),
+                            ).forEach { (label, kind, qr) ->
+                                DropdownMenuItem(text = { Text(label) }, enabled = filtered.isNotEmpty(), onClick = {
+                                    menuOpen = false; printUsers(filtered, kind, qr)
+                                })
+                            }
                             DropdownMenuItem(
                                 text = { Text(if (state.expiredOnly) t("_show_all", "Tout afficher") else t("_expired", "Expirés")) },
                                 onClick = { menuOpen = false; usersVm.setExpiredOnly(!state.expiredOnly) },
@@ -181,7 +227,7 @@ private fun UsersList(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 FilterChip(
-                    selected = state.filterProfile == "all" && state.filterComment == null && !state.expiredOnly,
+                    selected = state.filterProfile == "all",
                     onClick = { usersVm.setProfileFilter("all") },
                     label = { Text(t("_show_all", "Tout")) },
                 )
@@ -218,19 +264,38 @@ private fun UsersList(
                     color = MaterialTheme.colorScheme.outline,
                 )
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxSize()) {
-                    items(filtered, key = { it[".id"] ?: it.hashCode().toString() }) { user ->
-                        UserCard(
-                            user = user,
-                            onEdit = { usersVm.openEdit(user) },
-                            onToggle = { usersVm.toggleEnabled(user) },
-                            onRemove = { pendingRemove = user },
-                        )
+                    groups.forEach { (group, users) ->
+                        if (grouping != UserGrouping.NONE) {
+                            item(key = "group:$group") {
+                                Text(
+                                    "${group.ifBlank { "Sans valeur" }} · ${users.size}",
+                                    Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        }
+                        items(users, key = { "user:${it[".id"] ?: it.hashCode()}" }) { user ->
+                            UserCard(
+                                user = user,
+                                onEdit = { usersVm.openEdit(user) },
+                                onToggle = { usersVm.toggleEnabled(user) },
+                                onRemove = { pendingRemove = user },
+                                onPrint = { kind, qr -> printUsers(listOf(user), kind, qr) },
+                            )
+                        }
                     }
                 }
             }
         }
     }
 
+    if (commentPicker) {
+        val comments = state.users
+            .filter { state.filterProfile == "all" || it["profile"] == state.filterProfile }
+            .groupingBy { it["comment"].orEmpty() }.eachCount()
+        CommentPicker(comments, onSelect = { usersVm.setCommentFilter(it); commentPicker = false }, onDismiss = { commentPicker = false })
+    }
     pendingRemove?.let { user ->
         ConfirmDialog(
             title = t("_delete_user", "Supprimer cet utilisateur ?"),
@@ -263,12 +328,55 @@ private fun UsersList(
     }
 }
 
+internal enum class UserGrouping(val label: String) {
+    NONE("Sans groupe"), PROFILE("Par profil"), COMMENT("Par commentaire"),
+}
+
+/** Filters can be combined. The full inventory remains available to the selectors. */
+internal fun filterHotspotUsers(
+    users: List<Map<String, String>>, profile: String, comment: String?, expired: Boolean, search: String,
+): List<Map<String, String>> {
+    val query = search.trim()
+    return users.filter { user ->
+        (profile == "all" || user["profile"] == profile) &&
+            (comment == null || user["comment"].orEmpty() == comment) &&
+            (!expired || user["limit-uptime"] == "1s") &&
+            (query.isEmpty() || listOf("name", "profile", "comment", "mac-address", "server").any {
+                user[it]?.contains(query, ignoreCase = true) == true
+            })
+    }
+}
+
+@Composable
+private fun CommentPicker(counts: Map<String, Int>, onSelect: (String?) -> Unit, onDismiss: () -> Unit) {
+    var query by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Filtrer par commentaire") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SearchField(query, { query = it })
+                TextButton(onClick = { onSelect(null) }) { Text("Tous les commentaires") }
+                LazyColumn(Modifier.fillMaxWidth().heightIn(max = 320.dp)) {
+                    items(counts.entries.sortedBy { it.key }.filter { it.key.contains(query, ignoreCase = true) }) { entry ->
+                        TextButton(onClick = { onSelect(entry.key) }, modifier = Modifier.fillMaxWidth()) {
+                            Text("${entry.key.ifBlank { "Sans commentaire" }} [${entry.value}]", maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Fermer") } },
+    )
+}
+
 @Composable
 private fun UserCard(
     user: Map<String, String>,
     onEdit: () -> Unit,
     onToggle: () -> Unit,
     onRemove: () -> Unit,
+    onPrint: (VoucherTemplateKind, Boolean) -> Unit,
 ) {
     val disabled = user["disabled"] == "true"
     val expired = user["limit-uptime"] == "1s"
@@ -293,6 +401,19 @@ private fun UserCard(
                         if (disabled) "Activer" else "DÃ©sactiver",
                         tint = if (disabled) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                     )
+                }
+                Box {
+                    var printMenu by remember { mutableStateOf(false) }
+                    IconButton(onClick = { printMenu = true }) { Icon(Icons.Outlined.Print, "Imprimer") }
+                    DropdownMenu(expanded = printMenu, onDismissRequest = { printMenu = false }) {
+                        listOf(
+                            Triple("Standard", VoucherTemplateKind.DEFAULT, false),
+                            Triple("QR", VoucherTemplateKind.DEFAULT, true),
+                            Triple("Petit", VoucherTemplateKind.SMALL, true),
+                        ).forEach { (label, kind, qr) ->
+                            DropdownMenuItem(text = { Text(label) }, onClick = { printMenu = false; onPrint(kind, qr) })
+                        }
+                    }
                 }
                 IconButton(onClick = onRemove) { Icon(Icons.Outlined.Delete, "Supprimer", tint = MaterialTheme.colorScheme.error) }
             }

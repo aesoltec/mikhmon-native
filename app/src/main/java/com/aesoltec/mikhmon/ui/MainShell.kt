@@ -92,8 +92,12 @@ fun MainShell(
     ) {
         NavHost(navController = navController, startDestination = Routes.DASHBOARD) {
             composable(Routes.DASHBOARD) { DashboardScreen(vm, openDrawer, ::navigate) }
-            composable(Routes.USERS) { HotspotUsersScreen(vm, openDrawer) }
-            composable(Routes.USERS_ADD) { HotspotUsersScreen(vm, openDrawer, startAdd = true) }
+            composable(Routes.USERS) {
+                HotspotUsersScreen(vm, openDrawer, onGenerate = { profile ->
+                    navController.navigate("voucher_generate?profile=${Uri.encode(profile)}")
+                })
+            }
+            composable(Routes.USERS_ADD) { HotspotUsersScreen(vm, openDrawer, startAdd = true, onGenerate = { profile -> navController.navigate("voucher_generate?profile=${Uri.encode(profile)}") }) }
             composable(Routes.PROFILES) { ProfilesScreen(vm, openDrawer) }
             composable(Routes.PROFILES_ADD) { ProfilesScreen(vm, openDrawer, startAdd = true) }
             composable(Routes.ACTIVE) { ActiveScreen(vm, openDrawer) }
@@ -113,7 +117,8 @@ fun MainShell(
                 VouchersScreen(vm, openDrawer, entry.arguments?.getString("profile").orEmpty())
             }
             composable(Routes.USERS_PROFILE, arguments = listOf(navArgument("profile") { type = NavType.StringType; defaultValue = "all" })) { entry ->
-                HotspotUsersScreen(vm, openDrawer, initialProfile = entry.arguments?.getString("profile") ?: "all")
+                HotspotUsersScreen(vm, openDrawer, initialProfile = entry.arguments?.getString("profile") ?: "all",
+                    onGenerate = { profile -> navController.navigate("voucher_generate?profile=${Uri.encode(profile)}") })
             }
             composable(Routes.VOUCHER_EDITOR) { VoucherEditorScreen(vm, openDrawer) }
             composable(Routes.QUICK_PRINT) { QuickPrintScreen(vm, openDrawer) }
