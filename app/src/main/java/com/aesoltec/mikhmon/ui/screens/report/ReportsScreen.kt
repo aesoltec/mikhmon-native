@@ -55,7 +55,7 @@ private enum class ReportTab { SALES, USER_LOG, SUMMARY }
 
 /** Rapports: ventes, journal utilisateur et résumé par jour, avec impression PDF. */
 @Composable
-fun ReportsScreen(vm: AppViewModel, onOpenDrawer: () -> Unit) {
+fun ReportsScreen(vm: AppViewModel, onOpenDrawer: () -> Unit, userLog: Boolean = false) {
     val reportsVm: ReportsViewModel = viewModel(factory = ReportsViewModel.factory(vm.session))
     val state by reportsVm.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { reportsVm.load() }
@@ -66,7 +66,7 @@ fun ReportsScreen(vm: AppViewModel, onOpenDrawer: () -> Unit) {
     val thisMonth = remember { SimpleDateFormat("MMyyyy", Locale.US).format(Date()) }
     var day by remember { mutableStateOf(today) }
     var month by remember { mutableStateOf(thisMonth) }
-    var tab by remember { mutableStateOf(ReportTab.SALES) }
+    var tab by remember { mutableStateOf(if (userLog) ReportTab.USER_LOG else ReportTab.SALES) }
     var confirmDelete by remember { mutableStateOf(false) }
 
     fun printCurrent() {

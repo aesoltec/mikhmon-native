@@ -91,6 +91,7 @@ fun MainShell(
             composable(Routes.USERS) { HotspotUsersScreen(vm, openDrawer) }
             composable(Routes.USERS_ADD) { HotspotUsersScreen(vm, openDrawer, startAdd = true) }
             composable(Routes.PROFILES) { ProfilesScreen(vm, openDrawer) }
+            composable(Routes.PROFILES_ADD) { ProfilesScreen(vm, openDrawer, startAdd = true) }
             composable(Routes.ACTIVE) { ActiveScreen(vm, openDrawer) }
             composable(Routes.HOSTS) { HostsScreen(vm, openDrawer) }
             composable(Routes.COOKIES) { CookiesScreen(vm, openDrawer) }
@@ -102,6 +103,7 @@ fun MainShell(
             composable(Routes.VOUCHER_EDITOR) { VoucherEditorScreen(vm, openDrawer) }
             composable(Routes.QUICK_PRINT) { QuickPrintScreen(vm, openDrawer) }
             composable(Routes.REPORTS) { ReportsScreen(vm, openDrawer) }
+            composable(Routes.USER_LOG) { ReportsScreen(vm, openDrawer, userLog = true) }
             composable(Routes.TRAFFIC) { TrafficScreen(vm, openDrawer) }
             composable(Routes.SETTINGS) { SettingsScreen(vm, openDrawer) }
             composable(Routes.ABOUT) { AboutScreen(vm, openDrawer) }

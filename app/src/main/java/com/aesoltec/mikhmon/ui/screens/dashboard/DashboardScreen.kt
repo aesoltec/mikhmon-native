@@ -39,12 +39,18 @@ import com.aesoltec.mikhmon.ui.components.KeyValueRow
 import com.aesoltec.mikhmon.ui.components.LoadingBox
 import com.aesoltec.mikhmon.ui.components.MikhmonScreen
 import com.aesoltec.mikhmon.ui.i18n.t
+import com.aesoltec.mikhmon.ui.screens.traffic.TrafficChart
+import com.aesoltec.mikhmon.ui.screens.traffic.TrafficViewModel
 import kotlinx.coroutines.launch
 
 @Composable
 fun DashboardScreen(vm: AppViewModel, onOpenDrawer: () -> Unit, onNavigate: (String) -> Unit) {
     val dash: DashboardViewModel = viewModel(factory = DashboardViewModel.factory(vm.session))
     val state by dash.state.collectAsStateWithLifecycle()
+    val traffic: TrafficViewModel = viewModel(factory = TrafficViewModel.factory(vm.session))
+    val trafficState by traffic.state.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { traffic.loadInterfaces(vm.activeProfile?.interfaceName) }
+    DisposableEffect(Unit) { onDispose { traffic.stop() } }
     DisposableEffect(Unit) {
         dash.startAutoRefresh(vm.activeProfile?.reloadSeconds ?: 10)
         onDispose { dash.stopAutoRefresh() }
@@ -68,6 +74,12 @@ fun DashboardScreen(vm: AppViewModel, onOpenDrawer: () -> Unit, onNavigate: (Str
             if (state.loading && state.resource.isEmpty()) LoadingBox()
             SystemTiles(state)
             HotspotTiles(state.activeCount, state.hotspotUserCount, onNavigate)
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(8.dp)) {
+                    Text(t("_traffic_monitor", "Monitor trafic"), style = MaterialTheme.typography.titleMedium)
+                    TrafficChart(trafficState)
+                }
+            }
             val live = state.liveReport
             if (live != null && vm.activeProfile?.liveReportEnabled == true) {
                 val currency = vm.activeProfile?.currency.orEmpty()

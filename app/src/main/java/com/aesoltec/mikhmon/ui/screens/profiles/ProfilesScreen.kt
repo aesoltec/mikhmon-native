@@ -70,10 +70,13 @@ private fun expiryLabelFromScript(onLogin: String): String = when {
 
 /** Profils utilisateurs Hotspot: liste, création/édition avec script d'expiration, suppression. */
 @Composable
-fun ProfilesScreen(vm: AppViewModel, onOpenDrawer: () -> Unit) {
+fun ProfilesScreen(vm: AppViewModel, onOpenDrawer: () -> Unit, startAdd: Boolean = false) {
     val profilesVm: HotspotProfilesViewModel = viewModel(factory = HotspotProfilesViewModel.factory(vm.session))
     val state by profilesVm.state.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { profilesVm.load() }
+    LaunchedEffect(Unit) {
+        profilesVm.load()
+        if (startAdd) profilesVm.openAdd()
+    }
 
     val draft = state.draft
     if (draft == null) {

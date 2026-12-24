@@ -1,9 +1,21 @@
 package com.aesoltec.mikhmon.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Alignment
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -100,26 +112,38 @@ fun MikhmonDrawer(
                 Text(profileName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
             }
             Divider()
-            DrawerSection("")
             entry(Routes.DASHBOARD, t("_dashboard", "Tableau de bord"), Icons.Outlined.Dashboard, currentRoute, onNavigate)
-            DrawerSection("Hotspot")
-            entry(Routes.USERS, t("_users", "Utilisateurs"), Icons.Outlined.People, currentRoute, onNavigate)
-            entry(Routes.PROFILES, t("_user_profile", "Profils utilisateurs"), Icons.Outlined.PieChart, currentRoute, onNavigate)
-            entry(Routes.ACTIVE, t("_hotspot_active", "Actifs"), Icons.Outlined.Wifi, currentRoute, onNavigate)
-            entry(Routes.HOSTS, t("_hosts", "Hôtes"), Icons.Outlined.Laptop, currentRoute, onNavigate)
-            entry(Routes.BINDINGS, t("_ip_bindings", "Bindings IP"), Icons.Outlined.Book, currentRoute, onNavigate)
-            entry(Routes.COOKIES, t("_hotspot_cookies", "Cookies"), Icons.Outlined.HourglassEmpty, currentRoute, onNavigate)
-            entry(Routes.VOUCHERS, t("_vouchers", "Vouchers"), Icons.Outlined.ConfirmationNumber, currentRoute, onNavigate)
+            DrawerGroup("Hotspot", Icons.Outlined.Wifi, currentRoute in setOf(Routes.USERS, Routes.USERS_ADD, Routes.PROFILES, Routes.PROFILES_ADD, Routes.ACTIVE, Routes.HOSTS, Routes.BINDINGS, Routes.COOKIES)) {
+                DrawerGroup(t("_users", "Utilisateurs"), Icons.Outlined.People, currentRoute in setOf(Routes.USERS, Routes.USERS_ADD), nested = true) {
+                    entry(Routes.USERS, t("_user_list", "Liste des utilisateurs"), Icons.Outlined.ListAlt, currentRoute, onNavigate, true)
+                    entry(Routes.USERS_ADD, t("_add_user", "Ajouter un utilisateur"), Icons.Outlined.People, currentRoute, onNavigate, true)
+                    entry(Routes.VOUCHERS, t("_generate", "Générer"), Icons.Outlined.ConfirmationNumber, currentRoute, onNavigate, true)
+                }
+                DrawerGroup(t("_user_profile", "Profil utilisateur"), Icons.Outlined.PieChart, currentRoute in setOf(Routes.PROFILES, Routes.PROFILES_ADD), nested = true) {
+                    entry(Routes.PROFILES, t("_user_profile_list", "Liste des profils"), Icons.Outlined.ListAlt, currentRoute, onNavigate, true)
+                    entry(Routes.PROFILES_ADD, t("_add_user_profile", "Ajouter un profil"), Icons.Outlined.Edit, currentRoute, onNavigate, true)
+                }
+                entry(Routes.ACTIVE, t("_hotspot_active", "Actifs"), Icons.Outlined.Wifi, currentRoute, onNavigate, true)
+                entry(Routes.HOSTS, t("_hosts", "Hôtes"), Icons.Outlined.Laptop, currentRoute, onNavigate, true)
+                entry(Routes.BINDINGS, t("_ip_bindings", "Liaisons IP"), Icons.Outlined.Book, currentRoute, onNavigate, true)
+                entry(Routes.COOKIES, t("_hotspot_cookies", "Cookies"), Icons.Outlined.HourglassEmpty, currentRoute, onNavigate, true)
+            }
             entry(Routes.QUICK_PRINT, t("_quick_print", "Quick Print"), Icons.Outlined.Print, currentRoute, onNavigate)
-            DrawerSection("")
-            entry(Routes.LOG, t("_hotspot_log", "Journal hotspot"), Icons.Outlined.ListAlt, currentRoute, onNavigate)
+            entry(Routes.VOUCHERS, t("_vouchers", "Bons"), Icons.Outlined.ConfirmationNumber, currentRoute, onNavigate)
+            DrawerGroup(t("_log", "Journal"), Icons.Outlined.ListAlt, currentRoute in setOf(Routes.LOG, Routes.USER_LOG)) {
+                entry(Routes.LOG, t("_hotspot_log", "Journal du hotspot"), Icons.Outlined.Wifi, currentRoute, onNavigate, true)
+                entry(Routes.USER_LOG, t("_user_log", "Journal des utilisateurs"), Icons.Outlined.People, currentRoute, onNavigate, true)
+            }
+            DrawerGroup(t("_system", "Système"), Icons.Outlined.Settings, currentRoute == Routes.SCHEDULER) {
+                entry(Routes.SCHEDULER, t("_system_scheduler", "Planificateur"), Icons.Outlined.Schedule, currentRoute, onNavigate, true)
+            }
             entry(Routes.DHCP, t("_dhcp_leases", "Baux DHCP"), Icons.Outlined.Router, currentRoute, onNavigate)
-            entry(Routes.SCHEDULER, t("_system_scheduler", "Scheduler"), Icons.Outlined.Schedule, currentRoute, onNavigate)
             entry(Routes.TRAFFIC, t("_traffic_monitor", "Monitor trafic"), Icons.Outlined.ShowChart, currentRoute, onNavigate)
             entry(Routes.REPORTS, t("_report", "Rapports"), Icons.Outlined.Money, currentRoute, onNavigate)
-            Divider()
-            entry(Routes.VOUCHER_EDITOR, t("_template_editor", "Éditeur de vouchers"), Icons.Outlined.Edit, currentRoute, onNavigate)
-            entry(Routes.SETTINGS, t("_settings", "Paramètres"), Icons.Outlined.Settings, currentRoute, onNavigate)
+            DrawerGroup(t("_settings", "Paramètres"), Icons.Outlined.Settings, currentRoute in setOf(Routes.SETTINGS, Routes.VOUCHER_EDITOR)) {
+                entry(Routes.SETTINGS, t("_session_settings", "Paramètres de la session"), Icons.Outlined.Settings, currentRoute, onNavigate, true)
+                entry(Routes.VOUCHER_EDITOR, t("_template_editor", "Éditeur de modèles"), Icons.Outlined.Edit, currentRoute, onNavigate, true)
+            }
             entry(Routes.ABOUT, t("_about", "À propos"), Icons.Outlined.Info, currentRoute, onNavigate)
             NavigationDrawerItem(
                 label = { Text(t("_session_settings", "Paramètres de session")) },
@@ -153,18 +177,41 @@ private fun DrawerSection(title: String) {
 }
 
 @Composable
+private fun DrawerGroup(title: String, icon: ImageVector, selected: Boolean, nested: Boolean = false, content: @Composable () -> Unit) {
+    var expanded by rememberSaveable(selected) { mutableStateOf(selected) }
+    Row(
+        Modifier.fillMaxWidth().clickable { expanded = !expanded }
+            .heightIn(min = 42.dp).padding(start = if (nested) 28.dp else 12.dp, end = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, Modifier.size(20.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        Icon(if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null, Modifier.size(18.dp))
+    }
+    if (expanded) content()
+}
+
+@Composable
 private fun entry(
     route: String,
     label: String,
     icon: ImageVector,
     currentRoute: String?,
     onNavigate: (String) -> Unit,
+    nested: Boolean = false,
 ) {
-    NavigationDrawerItem(
-        label = { Text(label) },
-        icon = { Icon(icon, null, Modifier.size(20.dp)) },
-        selected = currentRoute == route,
-        onClick = { onNavigate(route) },
-        modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
-    )
+    val selected = currentRoute == route || (route == Routes.USERS && currentRoute == Routes.USERS_ADD) ||
+        (route == Routes.PROFILES && currentRoute == Routes.PROFILES_ADD)
+    Row(
+        Modifier.fillMaxWidth()
+            .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)
+            .clickable { onNavigate(route) }.heightIn(min = 42.dp)
+            .padding(start = if (nested) 32.dp else 12.dp, end = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, Modifier.size(19.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(label, style = MaterialTheme.typography.bodyMedium)
+    }
 }

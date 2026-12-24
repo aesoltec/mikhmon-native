@@ -1,6 +1,7 @@
 package com.aesoltec.mikhmon.ui.screens.traffic
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,10 +16,13 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -49,6 +53,7 @@ class TrafficViewModel(private val session: RouterSessionManager) : ViewModel() 
         val selected: String? = null,
         val txBps: Long = 0,
         val rxBps: Long = 0,
+        val samples: List<Pair<Long, Long>> = emptyList(),
         val error: String? = null,
     )
 
@@ -56,11 +61,14 @@ class TrafficViewModel(private val session: RouterSessionManager) : ViewModel() 
     val state: StateFlow<UiState> = _state.asStateFlow()
     private var polling: Job? = null
 
-    fun loadInterfaces() {
+    fun loadInterfaces(preferred: String? = null) {
         viewModelScope.launch {
             try {
                 val interfaces = session.command("/interface/print").mapNotNull { it["name"] }
                 _state.value = _state.value.copy(interfaces = interfaces)
+                if (_state.value.selected == null && interfaces.isNotEmpty()) {
+                    select(preferred?.takeIf { it in interfaces } ?: interfaces.first())
+                }
             } catch (e: Exception) {
                 _state.value = _state.value.copy(error = e.message ?: "Erreur RouterOS")
             }
@@ -69,14 +77,16 @@ class TrafficViewModel(private val session: RouterSessionManager) : ViewModel() 
 
     fun select(interfaceName: String) {
         polling?.cancel()
-        _state.value = _state.value.copy(selected = interfaceName, error = null)
+        _state.value = _state.value.copy(selected = interfaceName, error = null, samples = emptyList())
         polling = viewModelScope.launch {
             while (isActive) {
                 try {
                     val row = session.command("/interface/monitor-traffic", "=interface=$interfaceName", "=once=").firstOrNull()
+                    val tx = row?.get("tx-bits-per-second")?.toLongOrNull() ?: 0
+                    val rx = row?.get("rx-bits-per-second")?.toLongOrNull() ?: 0
                     _state.value = _state.value.copy(
-                        txBps = row?.get("tx-bits-per-second")?.toLongOrNull() ?: 0,
-                        rxBps = row?.get("rx-bits-per-second")?.toLongOrNull() ?: 0,
+                        txBps = tx, rxBps = rx,
+                        samples = (_state.value.samples + (tx to rx)).takeLast(20),
                         error = null,
                     )
                 } catch (e: Exception) {
@@ -85,6 +95,11 @@ class TrafficViewModel(private val session: RouterSessionManager) : ViewModel() 
                 delay(3_000)
             }
         }
+    }
+
+    fun stop() {
+        polling?.cancel()
+        _state.value = _state.value.copy(selected = null)
     }
 
     override fun onCleared() {
@@ -99,11 +114,44 @@ class TrafficViewModel(private val session: RouterSessionManager) : ViewModel() 
     }
 }
 
+/** Graphique des vingt dernières mesures Tx et Rx, comme le moniteur PHP. */
+@Composable
+fun TrafficChart(state: TrafficViewModel.UiState) {
+    val txColor = Color(0xFF20A8D8)
+    val rxColor = Color(0xFFF86C6B)
+    val gridColor = MaterialTheme.colorScheme.outlineVariant
+    Column(Modifier.fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Interface ${state.selected.orEmpty()}", style = MaterialTheme.typography.titleSmall)
+        Canvas(Modifier.fillMaxWidth().height(170.dp)) {
+            for (i in 0..4) {
+                val y = size.height * i / 4
+                drawLine(gridColor, Offset(0f, y), Offset(size.width, y), 1f)
+            }
+            val maximum = state.samples.maxOfOrNull { maxOf(it.first, it.second) }?.coerceAtLeast(1) ?: 1
+            for ((color, tx) in listOf(txColor to true, rxColor to false)) {
+                state.samples.zipWithNext().forEachIndexed { index, (a, b) ->
+                    fun point(value: Pair<Long, Long>, x: Int): Offset {
+                        val rate = if (tx) value.first else value.second
+                        return Offset(size.width * x / 19, size.height * (1f - rate.toFloat() / maximum))
+                    }
+                    drawLine(color, point(a, index), point(b, index + 1), 3f)
+                }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("● Tx ${formatBits(state.txBps)}", color = txColor, style = MaterialTheme.typography.bodySmall)
+            Text("● Rx ${formatBits(state.rxBps)}", color = rxColor, style = MaterialTheme.typography.bodySmall)
+        }
+        state.error?.let { ErrorBox(it) }
+    }
+}
+
 @Composable
 fun TrafficScreen(vm: AppViewModel, onOpenDrawer: () -> Unit) {
     val traffic: TrafficViewModel = viewModel(factory = TrafficViewModel.factory(vm.session))
     val state by traffic.state.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { traffic.loadInterfaces() }
+    LaunchedEffect(Unit) { traffic.loadInterfaces(vm.activeProfile?.interfaceName) }
+    DisposableEffect(Unit) { onDispose { traffic.stop() } }
 
     MikhmonScreen(title = t("_traffic_monitor", "Monitor trafic"), onOpenDrawer = onOpenDrawer) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -121,6 +169,7 @@ fun TrafficScreen(vm: AppViewModel, onOpenDrawer: () -> Unit) {
                     style = MaterialTheme.typography.bodyMedium,
                 )
             } else {
+                TrafficChart(state)
                 VerticalSpacer(4)
                 TrafficCard(label = "Tx", bitsPerSecond = state.txBps, max = maxOf(state.txBps, state.rxBps, 1), color = MaterialTheme.colorScheme.primary)
                 TrafficCard(label = "Rx", bitsPerSecond = state.rxBps, max = maxOf(state.txBps, state.rxBps, 1), color = MaterialTheme.colorScheme.tertiary)

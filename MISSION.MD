@@ -147,3 +147,7 @@ La référence de parité principale est `../Mikhmon v7135`. Les dossiers `../Mi
 ## 9. Mise à jour du cahier
 
 À chaque changement substantiel, mettre à jour la date, l'état des fonctions concernées, les limites connues et les critères vérifiés. Déplacer les éléments entre « non commencé », « en cours », « réalisé » et « vérifié » sans confondre implémentation et validation sur appareil/routeur.
+
+### Revue visuelle et navigation du 2026-12-24
+Comparaison de la session PHP zone1TEST et du code Android. Ajout de menus imbriqués, accès direct au formulaire de profil et au journal utilisateur, graphique Tx/Rx sur le dashboard et le moniteur. Détails dans docs/visual-review-2026-12-24.md. Disposition mobile adaptée et page publique de statut encore absente. Validation sur appareil et routeur restante.
+Validation du lot : assembleDebug et testDebugUnitTest réussis, 16 tests et 0 échec. Aucun appareil Android connecté.
