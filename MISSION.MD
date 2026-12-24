@@ -182,3 +182,7 @@ La validation sur routeur réel reste nécessaire pour les échéances, les fuse
 ### Filtres Utilisateurs et Rapport
 
 Les sélecteurs Profil et Commentaire filtrent la liste des utilisateurs séparément ou ensemble. La recherche reste combinable. Le sélecteur de commentaires propose une recherche et le retour à tous les commentaires. Dans les rapports, la recherche couvre aussi le profil, le commentaire et la date. Build et tests unitaires réussis. Vérification visuelle sur téléphone restante.
+
+### Versions Mikhmon et PPP
+
+Ajout du choix v3, v7.11.2 et v7.13.5 par profil Hotspot pour les scripts on-login et moniteurs. Comparaisons automatiques avec les trois sources PHP. Ajout des écrans PPP utilisateurs, profils et actifs, avec échéance facultative à la création. Détails, différences et limites dans docs/versions-et-ppp.md. Build et 29 tests réussis. Validation sur routeur réel restante.

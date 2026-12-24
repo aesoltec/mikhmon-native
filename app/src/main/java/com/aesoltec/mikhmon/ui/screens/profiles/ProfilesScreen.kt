@@ -1,5 +1,7 @@
 package com.aesoltec.mikhmon.ui.screens.profiles
 
+import com.aesoltec.mikhmon.core.scripts.ScriptVersion
+
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Arrangement
@@ -169,6 +171,7 @@ private fun ProfileForm(
     var addressPool by remember(draft) { mutableStateOf(draft.addressPool) }
     var sharedUsers by remember(draft) { mutableStateOf(draft.sharedUsers) }
     var rateLimit by remember(draft) { mutableStateOf(draft.rateLimit) }
+    var scriptVersion by remember(draft) { mutableStateOf(draft.scriptVersion) }
     var expMode by remember(draft) { mutableStateOf(draft.expMode) }
     var validity by remember(draft) { mutableStateOf(draft.validity) }
     var price by remember(draft) { mutableStateOf(draft.price) }
@@ -182,14 +185,14 @@ private fun ProfileForm(
             name = name, addressPool = addressPool, sharedUsers = sharedUsers,
             rateLimit = rateLimit, expMode = expMode, validity = validity,
             price = price, sellingPrice = sellingPrice, lockUser = lockUser,
-            parentQueue = parentQueue,
+            parentQueue = parentQueue, scriptVersion = scriptVersion,
         ))
     }
 
     if (confirmScript) {
         ConfirmDialog(
             title = "Remplacer le script de connexion ?",
-            message = "L'enregistrement régénère on-login et le scheduler du profil selon Mikhmon v7135. Un script personnalisé sera remplacé.",
+            message = "L'enregistrement régénère on-login et le scheduler du profil selon la version sélectionnée. Un script personnalisé sera remplacé.",
             confirmLabel = t("_save", "Enregistrer"),
             onConfirm = { confirmScript = false; saveProfile() },
             onDismiss = { confirmScript = false },
@@ -205,6 +208,12 @@ private fun ProfileForm(
             SimpleDropdown("Address Pool", addressPool, listOf("none") + state.pools, { addressPool = it }, Modifier.fillMaxWidth())
             OutlinedTextField(sharedUsers, { sharedUsers = it }, label = { Text("Shared Users") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(rateLimit, { rateLimit = it }, label = { Text("Rate limit [up/down]") }, placeholder = { Text("512k/1M") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            Text("Version des scripts Mikhmon", style = MaterialTheme.typography.titleSmall)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                ScriptVersion.entries.forEach { version ->
+                    FilterChip(selected = scriptVersion == version, onClick = { scriptVersion = version }, label = { Text(version.label) })
+                }
+            }
             Text(t("_expired_mode", "Mode d'expiration"), style = MaterialTheme.typography.titleSmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 expiryModes.forEach { (key, label) ->

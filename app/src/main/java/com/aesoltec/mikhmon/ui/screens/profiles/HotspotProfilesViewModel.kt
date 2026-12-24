@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.aesoltec.mikhmon.core.scripts.ScriptVersion
 import com.aesoltec.mikhmon.core.scripts.MikhmonScripts
 import com.aesoltec.mikhmon.domain.RouterSessionManager
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,6 +27,7 @@ data class ProfileDraft(
     val lockUser: Boolean = false,
     val parentQueue: String = "none",
     val onLogin: String = "",
+    val scriptVersion: ScriptVersion = ScriptVersion.V7135,
 ) {
     val isEdit: Boolean get() = id != null
 }
@@ -93,6 +95,7 @@ class HotspotProfilesViewModel(private val session: RouterSessionManager) : View
             lockUser = parts.getOrNull(6) == "Enable" || onLogin.contains("mac-address"),
             parentQueue = row["parent-queue"]?.takeIf { it.isNotBlank() } ?: "none",
             onLogin = onLogin,
+            scriptVersion = MikhmonScripts.detect(onLogin),
         )
         _state.value = _state.value.copy(draft = draft, error = null, message = null)
     }
@@ -154,7 +157,7 @@ class HotspotProfilesViewModel(private val session: RouterSessionManager) : View
             return
         }
         val mode = if (draft.expMode == "rem" || draft.expMode == "remc") "remove" else "set limit-uptime=1s"
-        val monitorScript = buildMonitorScript(name, mode)
+        val monitorScript = MikhmonScripts.monitor(name, mode, draft.scriptVersion)
         val startTime = "0${Random.nextInt(1, 6)}:${Random.nextInt(10, 60)}:${Random.nextInt(10, 60)}"
         val interval = "00:02:${Random.nextInt(10, 60)}"
         val words = mutableListOf(
@@ -194,7 +197,7 @@ class HotspotProfilesViewModel(private val session: RouterSessionManager) : View
     companion object {
 
         fun buildOnLogin(draft: ProfileDraft): String = MikhmonScripts.onLogin(
-            draft.name, draft.expMode, draft.price, draft.validity, draft.sellingPrice, draft.lockUser,
+            draft.name, draft.expMode, draft.price, draft.validity, draft.sellingPrice, draft.lockUser, draft.scriptVersion,
         )
 
         fun buildMonitorScript(profileName: String, mode: String): String =

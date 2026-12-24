@@ -128,6 +128,7 @@ fun MikhmonDrawer(
                 entry(Routes.BINDINGS, t("_ip_bindings", "Liaisons IP"), Icons.Outlined.Book, currentRoute, onNavigate, true)
                 entry(Routes.COOKIES, t("_hotspot_cookies", "Cookies"), Icons.Outlined.HourglassEmpty, currentRoute, onNavigate, true)
             }
+            entry(Routes.PPP, "PPPoE / PPP", Icons.Outlined.Router, currentRoute, onNavigate)
             entry(Routes.QUICK_PRINT, t("_quick_print", "Quick Print"), Icons.Outlined.Print, currentRoute, onNavigate)
             entry(Routes.VOUCHERS, t("_vouchers", "Bons"), Icons.Outlined.ConfirmationNumber, currentRoute, onNavigate)
             DrawerGroup(t("_log", "Journal"), Icons.Outlined.ListAlt, currentRoute in setOf(Routes.LOG, Routes.USER_LOG)) {

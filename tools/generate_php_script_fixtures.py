@@ -7,6 +7,9 @@ import sys
 from pathlib import Path
 
 root = Path(sys.argv[1])
+tag = sys.argv[2] if len(sys.argv) > 2 else ""
+if tag not in ("", "V3", "V7112"):
+    raise ValueError("Unsupported template tag")
 lines = (root / "hotspot/adduserprofile.php").read_text(encoding="utf-8-sig").splitlines()
 
 def expression(line):
@@ -33,7 +36,7 @@ def evaluate(expr, variables):
             result.append(variables[value[1:]])
     return "".join(result)
 
-out = Path("app/src/test/resources/php-scripts")
+out = Path("app/src/test/resources/php-scripts" + ("-" + tag if tag else ""))
 out.mkdir(parents=True, exist_ok=True)
 for lock in ("Enable", "Disable"):
     for mode in ("rem", "ntf", "remc", "ntfc", "0"):
@@ -63,10 +66,10 @@ templates = {
     "NO_EXPIRY": evaluate(expression(lines[80]), dict(v, lock="@@LOCK@@")),
     "MONITOR": evaluate(expression(lines[85]), dict(v, mode="@@ACTION@@")),
 }
-target = Path("app/src/main/java/com/aesoltec/mikhmon/core/scripts/PhpScriptTemplates.kt")
+target = Path("app/src/main/java/com/aesoltec/mikhmon/core/scripts/PhpScriptTemplates" + tag + ".kt")
 target.parent.mkdir(parents=True, exist_ok=True)
 quote = '"' * 3
-content = "package com.aesoltec.mikhmon.core.scripts\n\n// Generated from Mikhmon v7135 adduserprofile.php.\ninternal object PhpScriptTemplates {\n"
+content = "package com.aesoltec.mikhmon.core.scripts\n\n// Generated from Mikhmon " + (tag or "v7135") + " adduserprofile.php.\ninternal object PhpScriptTemplates" + tag + " {\n"
 for key, value in templates.items():
     content += "    val " + key + " = " + quote + value.replace("$", "«") + quote + ".replace('«', '$')\n"
 content += "}\n"

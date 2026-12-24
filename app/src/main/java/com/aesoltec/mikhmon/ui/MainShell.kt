@@ -20,6 +20,7 @@ import androidx.navigation.NavType
 import com.aesoltec.mikhmon.domain.RouterSessionState
 import com.aesoltec.mikhmon.ui.components.MikhmonDrawer
 import com.aesoltec.mikhmon.ui.navigation.Routes
+import com.aesoltec.mikhmon.ui.screens.ppp.PppScreen
 import com.aesoltec.mikhmon.ui.screens.dashboard.DashboardScreen
 import com.aesoltec.mikhmon.ui.screens.quickprint.QuickPrintScreen
 import com.aesoltec.mikhmon.ui.screens.report.ReportsScreen
@@ -91,6 +92,7 @@ fun MainShell(
         },
     ) {
         NavHost(navController = navController, startDestination = Routes.DASHBOARD) {
+            composable(Routes.PPP) { PppScreen(vm, openDrawer) }
             composable(Routes.DASHBOARD) { DashboardScreen(vm, openDrawer, ::navigate) }
             composable(Routes.USERS) {
                 HotspotUsersScreen(vm, openDrawer, onGenerate = { profile ->

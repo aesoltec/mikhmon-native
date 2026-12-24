@@ -1,6 +1,7 @@
 package com.aesoltec.mikhmon.ui.navigation
 
 object Routes {
+    const val PPP = "ppp"
     const val DASHBOARD = "dashboard"
     const val USERS = "users"
     const val USERS_ADD = "users_add"
