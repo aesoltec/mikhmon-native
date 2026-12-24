@@ -13,6 +13,8 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Logout
+import com.aesoltec.mikhmon.core.discovery.DiscoveredRouter
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Router
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Card
@@ -51,9 +53,11 @@ fun RouterListScreen(
     onConnected: () -> Unit,
     onEditProfile: (String?) -> Unit,
     onLogout: () -> Unit,
+    onAddDiscovered: (DiscoveredRouter) -> Unit,
 ) {
     val profiles by vm.profiles.collectAsStateWithLifecycle()
     val session by vm.sessionState.collectAsStateWithLifecycle()
+    var showDiscovery by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
     var deleteTarget by remember { mutableStateOf<RouterProfile?>(null) }
 
@@ -62,6 +66,7 @@ fun RouterListScreen(
             TopAppBar(
                 title = { Text("MIKHMON") },
                 actions = {
+                    IconButton(onClick = { showDiscovery = true }) { Icon(Icons.Outlined.Search, "Découverte réseau") }
                     IconButton(onClick = { showSettings = true }) { Icon(Icons.Outlined.Settings, "RÃ©glages") }
                     IconButton(onClick = onLogout) { Icon(Icons.Outlined.Logout, t("_logout", "DÃ©connexion")) }
                 },
@@ -124,6 +129,7 @@ fun RouterListScreen(
             }
         }
     }
+    if (showDiscovery) RouterDiscoveryDialog(profiles, onAdd = { showDiscovery = false; onAddDiscovered(it) }, onDismiss = { showDiscovery = false })
     if (showSettings) QuickSettingsDialog(vm) { showSettings = false }
     deleteTarget?.let { target ->
         ConfirmDialog(

@@ -157,3 +157,7 @@ La capture PHP montre une grille de profils. Ajout d'un écran Bons avec compteu
 
 ### Ajustements des captures de 14 h 22
 Le menu des actions utilisateurs évite le texte Expirés coupé sur écran étroit. L'icône d'actualisation est corrigée. Les modes d'expiration du profil passent à la ligne pour rester accessibles. Validation visuelle sur téléphone encore nécessaire.
+
+### Découverte réseau
+Ajout de la découverte MNDP locale et de la consultation des voisins via un agent API enregistré, y compris sur un VPN ou ZeroTier routé. Recherche RoMON demandée à l'agent lorsque disponible via API. Le transport de gestion RoMON/MAC reste absent. Voir docs/network-discovery.md pour les limites et prérequis.
+Validation du lot découverte : build réussi, 18 tests réussis. Aucun appareil Android connecté pour l'essai réseau réel.

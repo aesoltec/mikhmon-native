@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.aesoltec.mikhmon.core.discovery.DiscoveredRouter
 import com.aesoltec.mikhmon.domain.RouterSessionState
 import com.aesoltec.mikhmon.ui.AppViewModel
 import com.aesoltec.mikhmon.ui.MainShell
@@ -45,6 +46,7 @@ private fun MikhmonRoot(vm: AppViewModel) {
     val session by vm.sessionState.collectAsStateWithLifecycle()
 
     var showRouterEditor by remember { mutableStateOf(false) }
+    var discovered by remember { mutableStateOf<DiscoveredRouter?>(null) }
     var editingProfileId by remember { mutableStateOf<String?>(null) }
 
     MikhmonTheme(themeKey = theme) {
@@ -55,13 +57,14 @@ private fun MikhmonRoot(vm: AppViewModel) {
                 IdleTimeoutEffect(vm) {
                     when {
                         showRouterEditor -> RouterEditScreen(
-                            vm, editingProfileId,
-                            onBack = { showRouterEditor = false; editingProfileId = null },
+                            vm, editingProfileId, discovered,
+                            onBack = { showRouterEditor = false; editingProfileId = null; discovered = null },
                         )
                         session !is RouterSessionState.Connected -> RouterListScreen(
                             vm,
                             onConnected = {},
-                            onEditProfile = { id -> editingProfileId = id; showRouterEditor = true },
+                            onEditProfile = { id -> discovered = null; editingProfileId = id; showRouterEditor = true },
+                            onAddDiscovered = { discovered = it; editingProfileId = null; showRouterEditor = true },
                             onLogout = { vm.logoutAdmin() },
                         )
                         else -> MainShell(
