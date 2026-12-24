@@ -24,6 +24,7 @@ Référence : `Mikhmon v7135` (Mikhmon 3.20). Statuts : **Porté** (fonction pr�
 | Suppression expirés / par lot | `process/removeexpiredhotspotuser.php`, `removehotspotuserbycomment.php` | `HotspotUsersViewModel` | Porté |
 | Export utilisateurs | `hotspot/exportusers.php` | `HotspotUsersScreen` (partage script/CSV) | Porté |
 | Génération utilisateurs | `hotspot/generateuser.php` | `VouchersScreen` | Porté |
+| Grille des bons par profil | `hotspot/userbyprofile.php` | `VoucherProfilesScreen` (compteurs, ouvrir, générer) | Porté (responsive) |
 | Impression vouchers | `voucher/print.php`, `template*.php` | `VoucherPrintAdapter` (PDF) | Porté (rendu natif) |
 | Éditeur de templates | `settings/vouchereditor.php` | `VoucherEditorScreen` (configuration contrôlée + aperçu) | Porté (adapté, sans exécution de PHP) |
 | Quick Print | `hotspot/quickprint.php`, `quickuser.php`, `listquickprint.php` | `QuickPrintScreen` | Porté |

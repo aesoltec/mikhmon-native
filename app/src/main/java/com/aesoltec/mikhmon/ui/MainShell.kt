@@ -1,5 +1,6 @@
 package com.aesoltec.mikhmon.ui
 
+import android.net.Uri
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ModalNavigationDrawer
@@ -14,6 +15,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navOptions
+import androidx.navigation.navArgument
+import androidx.navigation.NavType
 import com.aesoltec.mikhmon.domain.RouterSessionState
 import com.aesoltec.mikhmon.ui.components.MikhmonDrawer
 import com.aesoltec.mikhmon.ui.navigation.Routes
@@ -34,6 +37,7 @@ import com.aesoltec.mikhmon.ui.screens.traffic.TrafficScreen
 import com.aesoltec.mikhmon.ui.screens.users.HotspotUsersScreen
 import com.aesoltec.mikhmon.ui.screens.voucher.VoucherEditorScreen
 import com.aesoltec.mikhmon.ui.screens.voucher.VouchersScreen
+import com.aesoltec.mikhmon.ui.screens.voucher.VoucherProfilesScreen
 import kotlinx.coroutines.launch
 
 /** Coquille principale: tiroir de navigation + graphe d'écrans Mikhmon. */
@@ -55,7 +59,7 @@ fun MainShell(
     fun navigate(route: String) {
         if (route == currentRoute) return
         navController.navigate(
-            route,
+            if (route == Routes.VOUCHER_GENERATE) "voucher_generate" else route,
             navOptions {
                 popUpTo(navController.graph.startDestinationId) { saveState = true }
                 launchSingleTop = true
@@ -99,7 +103,18 @@ fun MainShell(
             composable(Routes.LOG) { LogScreen(vm, openDrawer) }
             composable(Routes.DHCP) { DhcpLeasesScreen(vm, openDrawer) }
             composable(Routes.SCHEDULER) { SchedulerScreen(vm, openDrawer) }
-            composable(Routes.VOUCHERS) { VouchersScreen(vm, openDrawer) }
+            composable(Routes.VOUCHERS) {
+                VoucherProfilesScreen(vm, openDrawer,
+                    onOpen = { profile -> navController.navigate("users_profile?profile=${Uri.encode(profile)}") },
+                    onGenerate = { profile -> navController.navigate("voucher_generate?profile=${Uri.encode(profile)}") },
+                )
+            }
+            composable(Routes.VOUCHER_GENERATE, arguments = listOf(navArgument("profile") { type = NavType.StringType; defaultValue = "" })) { entry ->
+                VouchersScreen(vm, openDrawer, entry.arguments?.getString("profile").orEmpty())
+            }
+            composable(Routes.USERS_PROFILE, arguments = listOf(navArgument("profile") { type = NavType.StringType; defaultValue = "all" })) { entry ->
+                HotspotUsersScreen(vm, openDrawer, initialProfile = entry.arguments?.getString("profile") ?: "all")
+            }
             composable(Routes.VOUCHER_EDITOR) { VoucherEditorScreen(vm, openDrawer) }
             composable(Routes.QUICK_PRINT) { QuickPrintScreen(vm, openDrawer) }
             composable(Routes.REPORTS) { ReportsScreen(vm, openDrawer) }

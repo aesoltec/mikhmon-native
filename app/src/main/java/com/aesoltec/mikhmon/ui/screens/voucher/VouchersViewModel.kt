@@ -39,6 +39,8 @@ class VouchersViewModel(private val session: RouterSessionManager) : ViewModel()
         val loading: Boolean = false,
         val profiles: List<String> = emptyList(),
         val servers: List<String> = emptyList(),
+        val totalUsers: Int = 0,
+        val userCounts: Map<String, Int> = emptyMap(),
         val generating: Boolean = false,
         val generated: List<GeneratedVoucher> = emptyList(),
         val batchComment: String = "",
@@ -58,6 +60,20 @@ class VouchersViewModel(private val session: RouterSessionManager) : ViewModel()
 
     private val _state = MutableStateFlow(UiState())
     val state: StateFlow<UiState> = _state.asStateFlow()
+
+    fun loadOverview() {
+        viewModelScope.launch {
+            _state.value = _state.value.copy(loading = true, error = null)
+            try {
+                val profiles = session.command("/ip/hotspot/user/profile/print", "=.proplist=name").mapNotNull { it["name"] }
+                val users = session.command("/ip/hotspot/user/print", "=.proplist=profile")
+                _state.value = _state.value.copy(loading = false, profiles = profiles,
+                    totalUsers = users.size, userCounts = users.groupingBy { it["profile"].orEmpty() }.eachCount())
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(loading = false, error = e.message ?: "Erreur RouterOS")
+            }
+        }
+    }
 
     fun load() {
         viewModelScope.launch {

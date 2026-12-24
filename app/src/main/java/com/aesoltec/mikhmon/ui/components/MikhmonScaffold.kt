@@ -117,7 +117,7 @@ fun MikhmonDrawer(
                 DrawerGroup(t("_users", "Utilisateurs"), Icons.Outlined.People, currentRoute in setOf(Routes.USERS, Routes.USERS_ADD), nested = true) {
                     entry(Routes.USERS, t("_user_list", "Liste des utilisateurs"), Icons.Outlined.ListAlt, currentRoute, onNavigate, true)
                     entry(Routes.USERS_ADD, t("_add_user", "Ajouter un utilisateur"), Icons.Outlined.People, currentRoute, onNavigate, true)
-                    entry(Routes.VOUCHERS, t("_generate", "Générer"), Icons.Outlined.ConfirmationNumber, currentRoute, onNavigate, true)
+                    entry(Routes.VOUCHER_GENERATE, t("_generate", "Générer"), Icons.Outlined.ConfirmationNumber, currentRoute, onNavigate, true)
                 }
                 DrawerGroup(t("_user_profile", "Profil utilisateur"), Icons.Outlined.PieChart, currentRoute in setOf(Routes.PROFILES, Routes.PROFILES_ADD), nested = true) {
                     entry(Routes.PROFILES, t("_user_profile_list", "Liste des profils"), Icons.Outlined.ListAlt, currentRoute, onNavigate, true)

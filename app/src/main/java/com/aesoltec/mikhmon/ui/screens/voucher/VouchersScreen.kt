@@ -67,7 +67,7 @@ private fun buildVoucherData(vm: AppViewModel, state: VouchersViewModel.UiState,
 
 /** Génération de vouchers en lot avec aperçu des codes créés. */
 @Composable
-fun VouchersScreen(vm: AppViewModel, onOpenDrawer: () -> Unit) {
+fun VouchersScreen(vm: AppViewModel, onOpenDrawer: () -> Unit, initialProfile: String = "") {
     val voucherVm: VouchersViewModel = viewModel(factory = VouchersViewModel.factory(vm.session))
     val state by voucherVm.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { voucherVm.load() }
@@ -78,7 +78,7 @@ fun VouchersScreen(vm: AppViewModel, onOpenDrawer: () -> Unit) {
     var length by remember { mutableStateOf("4") }
     var prefix by remember { mutableStateOf("") }
     var charset by remember { mutableStateOf("lower") }
-    var profile by remember { mutableStateOf("") }
+    var profile by remember { mutableStateOf(initialProfile) }
     var timeLimit by remember { mutableStateOf("") }
     var dataLimit by remember { mutableStateOf("") }
     var dataUnit by remember { mutableStateOf(1_048_576L) }
@@ -98,7 +98,7 @@ fun VouchersScreen(vm: AppViewModel, onOpenDrawer: () -> Unit) {
         if (profile.isBlank()) profile = state.profiles.firstOrNull().orEmpty()
     }
 
-    MikhmonScreen(title = t("_vouchers", "Vouchers"), onOpenDrawer = onOpenDrawer) { padding ->
+    MikhmonScreen(title = t("_vouchers", "Bons"), onOpenDrawer = onOpenDrawer) { padding ->
         Column(
             Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),

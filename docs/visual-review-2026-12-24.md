@@ -49,3 +49,6 @@ Sur le site desktop, la barre latérale est permanente et les panneaux peuvent �
 - Essais d'écriture et lecture sur un routeur de test, génération et expiration de vouchers, scripts et rapports.
 - Vérifier chaque dialogue, validation de champ, état vide et erreur réseau en conditions réelles.
 - Export/import de configuration et page de statut autonome restent à définir et à implémenter.
+
+## Complément Bons
+La grille PHP de users-by-profile est désormais représentée par VoucherProfilesScreen. Les cartes utilisent la palette CSS et proposent Ouvrir et Générer. Le profil sélectionné est transmis au formulaire. Sur téléphone étroit, une carte occupe la largeur disponible.

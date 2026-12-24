@@ -14,6 +14,8 @@ object Routes {
     const val DHCP = "dhcp"
     const val SCHEDULER = "scheduler"
     const val VOUCHERS = "vouchers"
+    const val VOUCHER_GENERATE = "voucher_generate?profile={profile}"
+    const val USERS_PROFILE = "users_profile?profile={profile}"
     const val VOUCHER_EDITOR = "voucher_editor"
     const val QUICK_PRINT = "quick_print"
     const val REPORTS = "reports"

@@ -151,3 +151,6 @@ La référence de parité principale est `../Mikhmon v7135`. Les dossiers `../Mi
 ### Revue visuelle et navigation du 2026-12-24
 Comparaison de la session PHP zone1TEST et du code Android. Ajout de menus imbriqués, accès direct au formulaire de profil et au journal utilisateur, graphique Tx/Rx sur le dashboard et le moniteur. Détails dans docs/visual-review-2026-12-24.md. Disposition mobile adaptée et page publique de statut encore absente. Validation sur appareil et routeur restante.
 Validation du lot : assembleDebug et testDebugUnitTest réussis, 16 tests et 0 échec. Aucun appareil Android connecté.
+
+### Correction Bons du 24 décembre 2026
+La capture PHP montre une grille de profils. Ajout d'un écran Bons avec compteurs par profil, couleurs CSS, ouverture de la liste filtrée et génération avec profil présélectionné. La grille s'adapte à la largeur disponible. Le formulaire reste accessible depuis Utilisateurs / Générer. Validation sur téléphone et routeur restante.

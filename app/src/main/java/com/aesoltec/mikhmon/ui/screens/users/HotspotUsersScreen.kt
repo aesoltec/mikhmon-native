@@ -65,11 +65,11 @@ import android.content.Intent
 
 /** Utilisateurs Hotspot : liste filtrable, création/édition, activer, supprimer, réinitialiser. */
 @Composable
-fun HotspotUsersScreen(vm: AppViewModel, onOpenDrawer: () -> Unit, startAdd: Boolean = false) {
+fun HotspotUsersScreen(vm: AppViewModel, onOpenDrawer: () -> Unit, startAdd: Boolean = false, initialProfile: String? = null) {
     val usersVm: HotspotUsersViewModel = viewModel(factory = HotspotUsersViewModel.factory(vm.session))
     val state by usersVm.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) {
-        usersVm.load()
+        if (initialProfile != null) usersVm.setProfileFilter(initialProfile) else usersVm.load()
         if (startAdd) usersVm.openAdd()
     }
 
